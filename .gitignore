@@ -17,7 +17,7 @@
 /types
 
 # Environment files
-.env
+backend/.env
 .env.*
 !.env.example
 
