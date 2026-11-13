@@ -18,7 +18,8 @@ const accountSchema = new mongoose.Schema({
     password: {
         type: String,
         required: [true, 'La password è obbligatoria'],
-        minlength: [6, 'La password deve essere lunga almeno 6 caratteri']
+        minlength: [6, 'La password deve essere lunga almeno 6 caratteri'],
+        select: false
     },
     cartePossedute: [{
         type: mongoose.Schema.Types.ObjectId,
