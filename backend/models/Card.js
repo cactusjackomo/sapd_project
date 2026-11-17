@@ -11,9 +11,16 @@ const cardSchema = new mongoose.Schema({
         required: true,
         enum: ['Brucoli', 'Mensa', 'Corso L', 'Creatori']
     },
-    mossa: {
-        type: String,
-        required: true
+    mosse: {
+        type: [{
+            _id: false,
+            nome: { type: String, required: true, trim: true },
+            danno: { type: Number, required: true, min: [1, 'Il danno minimo è 1'], max: 999 }
+        }],
+        validate: {
+            validator: (valori) => valori.length === 2,
+            message: 'Ogni carta deve avere esattamente 2 mosse'
+        }
     },
     immagine: {
         type: String,
