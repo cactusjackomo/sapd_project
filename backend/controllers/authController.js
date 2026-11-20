@@ -32,7 +32,7 @@ export const register = async (req, res) => {
         });
 
         res.status(201).json({
-            token: generaToken(account._id),
+            message: 'Registrazione completata con successo',
             account: {
                 id: account._id,
                 nomeUtente: account.nomeUtente,
@@ -48,7 +48,6 @@ export const register = async (req, res) => {
         res.status(500).json({ message: 'Errore del server' });
     }
 };
-
 
 export const login = async (req, res) => {
     try {

@@ -1,16 +1,11 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Login.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
-const FAZIONI = [
-    { nome: 'Brucoli', classe: 'brucoli' },
-    { nome: 'Mensa', classe: 'mensa' },
-    { nome: 'Corso L', classe: 'corso-l' },
-    { nome: 'Creatori', classe: 'creatori' }
-];
-
-export default function Register({ onRegisterSuccess, onLoginClick }) {
+export default function Register() {
+    const navigate = useNavigate();
     const [nomeUtente, setNomeUtente] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -45,8 +40,8 @@ export default function Register({ onRegisterSuccess, onLoginClick }) {
                 throw new Error(data.message || 'Registrazione non riuscita');
             }
 
-            localStorage.setItem('token', data.token);
-            if (onRegisterSuccess) onRegisterSuccess(data);
+            navigate('/', { state: { messaggioSuccesso: data.message } });
+
         } catch (err) {
             setErrore(
                 err.message === 'Failed to fetch'
@@ -72,7 +67,6 @@ export default function Register({ onRegisterSuccess, onLoginClick }) {
 
                 <section className="rpg-window" aria-labelledby="register-heading">
                     <h2 id="register-heading" className="rpg-window__heading">Registrazione</h2>
-                    {/* 23 caratteri: stessa lunghezza del testo del login, così l'animazione non cambia */}
                     <p className="rpg-window__typewriter">Crea il tuo personaggio</p>
 
                     <form className="rpg-form" onSubmit={handleSubmit}>
@@ -135,16 +129,10 @@ export default function Register({ onRegisterSuccess, onLoginClick }) {
                         </button>
                     </form>
 
-                    <button type="button" className="rpg-link" onClick={onLoginClick}>
+                    <button type="button" className="rpg-link" onClick={() => navigate('/')}>
                         Hai già un account? Accedi
                     </button>
                 </section>
-
-                <ul className="rpg-factions" aria-label="Fazioni">
-                    {FAZIONI.map((f) => (
-                        <li key={f.classe} className={f.classe}>{f.nome}</li>
-                    ))}
-                </ul>
 
                 <p className="rpg-tagline">
                     Metti in palio la tua carta e vinci quella dell’avversario.

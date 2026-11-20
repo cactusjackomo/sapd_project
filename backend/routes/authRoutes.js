@@ -1,6 +1,7 @@
 import express from 'express';
 import { register, login, getMe } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
+import Card from '../models/Card.js';
 
 const router = express.Router();
 

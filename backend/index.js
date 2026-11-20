@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import cors from 'cors';
 import authRoutes from './routes/authRoutes.js';
 
+
 const port = process.env.PORT || 3000;
 const app = express();
 
