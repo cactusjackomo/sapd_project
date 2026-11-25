@@ -1,0 +1,19 @@
+{
+  "name": "Valentina",
+  "description": "Carta di Friends Battle legata a Valentina.",
+  "image": "ipfs://bafybeidwgu34fmc2l7zkxdrkxheoq4lpkauyoi433vpjxuvkbpreinfnk4/--valentina.png",
+  "attributes": [
+    {
+      "trait_type": "Tipo",
+      "value": "Corso L"
+    },
+    {
+      "trait_type": "Rarità",
+      "value": "Comune"
+    },
+    {
+      "trait_type": "Personaggio",
+      "value": "Valentina"
+    }
+  ]
+}

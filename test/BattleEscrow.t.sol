@@ -16,10 +16,10 @@ contract BattleEscrowTest is Test {
 
     function setUp() public {
         signer = vm.addr(signerPk);
-        card = new CardNFT("ipfs://cards/");
+        card = new CardNFT();
         escrow = new BattleEscrow(card, signer);
-        card.mint(alice); // id 1
-        card.mint(bob);   // id 2
+        card.mint(alice, "ipfs://bafybeiemv5bzbnrectno4gz7ftb2qxjkjo5nly4ttj2jxubqvnn3kzf3pm/--angelo.json");
+        card.mint(bob, "ipfs://bafybeiemv5bzbnrectno4gz7ftb2qxjkjo5nly4ttj2jxubqvnn3kzf3pm/--valentina.json");
         vm.prank(alice); card.approve(address(escrow), 1);
         vm.prank(bob);   card.approve(address(escrow), 2);
         vm.prank(alice); escrow.createMatch(ID, bob, 1);
@@ -55,5 +55,13 @@ contract BattleEscrowTest is Test {
         // 2. Ora aspettati il revert e chiama settle
         vm.expectRevert("bad signature");
         escrow.settle(ID, alice, dl, badSig);
+    }
+
+    function test_invalidWinnerReverts() public {
+        uint256 dl = block.timestamp + 1 hours;
+        address stranger = makeAddr("stranger");
+        bytes memory sig = _sign(signerPk, stranger, dl);
+        vm.expectRevert("invalid winner");
+        escrow.settle(ID, stranger, dl, sig);
     }
 }

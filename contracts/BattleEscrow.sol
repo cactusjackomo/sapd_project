@@ -52,6 +52,7 @@ contract BattleEscrow is EIP712 {
         Match storage m = matches[matchId];
         require(m.isLocked, "not locked");
         require(block.timestamp <= deadline, "expired");
+        require(winner == m.player1 || winner == m.player2, "invalid winner");
 
         bytes32 digest = hashResult(matchId, winner, deadline);
         address recovered = ECDSA.recover(digest, signature);
