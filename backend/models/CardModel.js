@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 
+
 const cardSchema = new mongoose.Schema({
     nome: {
         type: String,
@@ -11,16 +12,10 @@ const cardSchema = new mongoose.Schema({
         required: true,
         enum: ['Brucoli', 'Mensa', 'Corso L', 'Creatori']
     },
-    mosse: {
-        type: [{
-            _id: false,
-            nome: { type: String, required: true, trim: true },
-            danno: { type: Number, required: true, min: [1, 'Il danno minimo è 1'], max: 999 }
-        }],
-        validate: {
-            validator: (valori) => valori.length === 2,
-            message: 'Ogni carta deve avere esattamente 2 mosse'
-        }
+    mossaPersonalizzata: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Move',
+        required: true
     },
     immagine: {
         type: String,
@@ -34,6 +29,16 @@ const cardSchema = new mongoose.Schema({
     }
 }, {
     timestamps: true
+});
+
+
+// Associazione automatica della mossa comune in base al tipo
+cardSchema.virtual('mossaComune', {
+    ref: 'Move',
+    localField: 'tipo',
+    foreignField: 'tipo',
+    justOne: true,
+    match: { categoria: 'Comune' }
 });
 
 export default mongoose.model('Card', cardSchema);
