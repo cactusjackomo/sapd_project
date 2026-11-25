@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 const accountSchema = new mongoose.Schema({
-    nomeUtente: {
+    username: {
         type: String,
         required: [true, 'Il nome utente è obbligatorio'],
         unique: true,
@@ -19,7 +19,6 @@ const accountSchema = new mongoose.Schema({
         type: String,
         required: [true, 'La password è obbligatoria'],
         minlength: [6, 'La password deve essere lunga almeno 6 caratteri'],
-        select: false
     },
     cartePossedute: [{
         type: mongoose.Schema.Types.ObjectId,

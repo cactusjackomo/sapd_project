@@ -1,12 +1,18 @@
+// routes/authRoutes.js
 import express from 'express';
-import { register, login, getMe } from '../controllers/authController.js';
-import { protect } from '../middleware/authMiddleware.js';
-import Card from '../models/Card.js';
-
 const router = express.Router();
+import * as authController from '../controllers/authController.js';
 
-router.post('/register', register);
-router.post('/login', login);
-router.get('/me', protect, getMe);
+// POST /api/auth/register
+router.post('/register', authController.registerUser);
+
+// POST /api/auth/login
+router.post('/login', authController.loginUser);
+
+// POST /api/auth/logout
+router.post('/logout', authController.logoutUser);
+
+// POST /api/auth/refresh 
+router.post('/refresh', authController.refreshToken);
 
 export default router;
