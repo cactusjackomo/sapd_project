@@ -1,0 +1,45 @@
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(18, 18, 24, 0.95); /* Sfondo scuro semi-trasparente o solido */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999; /* Assicura che stia sopra tutto */
+    backdrop-filter: blur(4px); /* Effetto sfocatura opzionale */
+}
+
+.frisk-spinner {
+    width: 150px; /* Dimensione dell'immagine */
+    height: 150px;
+    object-fit: contain;
+    /* Animazione di rotazione infinita */
+    animation: spin 2s linear infinite;
+    /* Opzionale: drop-shadow per staccare l'immagine dallo sfondo */
+    filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.2));
+}
+
+.loading-text {
+    margin-top: 2rem;
+    color: #ffffff;
+    font-family: inherit; /* Usa il font del tuo gioco */
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Keyframes per la rotazione */
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Keyframes per il testo pulsante */
+@keyframes pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+}

@@ -133,7 +133,7 @@ export default function Register() {
                             </p>
                         )}
 
-                        <button type="submit" className="rpg-button" disabled={caricamento}>
+                        <button type="submit" className="rpg-button" disabled={caricamento} onClick={() => navigate('/')}>
                             {caricamento ? 'Creazione in corso...' : 'Crea account'}
                         </button>
                     </form>

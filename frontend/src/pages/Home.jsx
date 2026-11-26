@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useNavigate } from 'react-router-dom';
 import './Login.css';
 import './Home.css';
 
@@ -14,6 +15,7 @@ const CLASSE_FAZIONE = {
 
 export default function Home() {
     const { authFetch, logout } = useAuth();
+    const navigate = useNavigate();
     const [account, setAccount] = useState(null);
     const [errore, setErrore] = useState('');
     const [caricamento, setCaricamento] = useState(true);
@@ -87,7 +89,7 @@ export default function Home() {
                             <h2 className="rpg-window__heading">Menu Principale</h2>
 
                             <div className="rpg-menu-grid">
-                                <button className="rpg-button rpg-button--primary">
+                                <button className="rpg-button rpg-button--primary" onClick={() => navigate('/loader')}>
                                     Cerca Partita
                                 </button>
                                 <button className="rpg-button">
