@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 import './Login.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 export default function Register() {
+    const { login } = useAuth();
     const navigate = useNavigate();
     const [nomeUtente, setNomeUtente] = useState('');
     const [email, setEmail] = useState('');
@@ -32,7 +34,12 @@ export default function Register() {
             const res = await fetch(`${API_URL}/api/auth/register`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nomeUtente: nomeUtente.trim(), email, password })
+                credentials: 'include', // serve per ricevere il cookie del refresh token
+                body: JSON.stringify({
+                    nomeUtente: nomeUtente.trim(),
+                    email,
+                    password
+                })
             });
             const data = await res.json();
 
@@ -40,7 +47,9 @@ export default function Register() {
                 throw new Error(data.message || 'Registrazione non riuscita');
             }
 
-            navigate('/', { state: { messaggioSuccesso: data.message } });
+            // Il backend ha già creato la sessione: entriamo direttamente
+            login(data.accessToken, data.user);
+            navigate('/home');
 
         } catch (err) {
             setErrore(

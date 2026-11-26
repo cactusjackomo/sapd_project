@@ -1,12 +1,20 @@
+// routes/authRoutes.js
 import express from 'express';
-import { register, login, getMe } from '../controllers/authController.js';
-import { protect } from '../middleware/authMiddleware.js';
-import Card from '../models/Card.js';
+import {
+    registerUser,
+    loginUser,
+    logoutUser,
+    refreshToken,
+    getMe
+} from '../controllers/authController.js';
+import ControlloToken from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-router.post('/register', register);
-router.post('/login', login);
-router.get('/me', protect, getMe);
+router.post('/register', registerUser);
+router.post('/login', loginUser);
+router.post('/logout', logoutUser);
+router.post('/refresh', refreshToken);
+router.get('/me', ControlloToken, getMe); // protetta
 
 export default router;

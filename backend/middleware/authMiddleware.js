@@ -1,18 +1,35 @@
 import jwt from 'jsonwebtoken';
 
-export const protect = (req, res, next) => {
-    const header = req.headers.authorization;
+function ControlloToken(req, res, next) {
+    const headAuth = req.headers.authorization;
 
-    if (!header || !header.startsWith('Bearer ')) {
-        return res.status(401).json({ message: 'Token mancante' });
+    // Verifica la presenza dell'access token
+    if (!headAuth?.startsWith('Bearer ')) {
+        return res.status(401).json({
+            message: 'Non autorizzato: Token mancante o malformato'
+        });
     }
 
+    // Estrae il token dall'header
+    const token = headAuth.split(' ')[1];
     try {
-        const token = header.split(' ')[1];
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.account = { id: decoded.id };
+        // Verifica firma e scadenza del token
+        const decoded = jwt.verify(
+            token,
+            process.env.ACCESS_TOKEN,
+            { algorithms: ['HS256'] }
+        );
+
+        // Salva l'identificativo dell'utente nella richiesta
+        req.user = decoded.id;
+
         next();
-    } catch (error) {
-        res.status(401).json({ message: 'Token non valido o scaduto' });
+
+    } catch (err) {
+        return res.status(401).json({
+            message: 'Token non valido o scaduto'
+        });
     }
-};
+}
+
+export default ControlloToken;

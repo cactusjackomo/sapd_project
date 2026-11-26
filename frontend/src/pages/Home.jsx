@@ -1,30 +1,35 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '../AuthContext';
+import { useAuth } from '../context/AuthContext.jsx';
 import './Login.css';
 import './Home.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
+// Associa il tipo della carta alla classe CSS (rpg-carta--xxx).
+// Adatta le chiavi ai tipi reali delle tue carte; se un tipo manca usa 'neutra'.
+const CLASSE_FAZIONE = {
+    // fuoco: 'fuoco',
+    // acqua: 'acqua',
+};
+
 export default function Home() {
-    const { token, logout } = useAuth();
+    const { authFetch, logout } = useAuth();
     const [account, setAccount] = useState(null);
     const [errore, setErrore] = useState('');
     const [caricamento, setCaricamento] = useState(true);
 
     useEffect(() => {
-        if (!token) return;
-
         const controller = new AbortController();
 
         const caricaProfilo = async () => {
             try {
-                const res = await fetch(`${API_URL}/api/auth/me`, {
-                    headers: { Authorization: `Bearer ${token}` },
+                // authFetch aggiunge il token e lo rinnova da solo se è scaduto
+                const res = await authFetch(`${API_URL}/api/auth/me`, {
                     signal: controller.signal
                 });
 
                 if (res.status === 401) {
-                    logout();
+                    logout(); // anche dopo il refresh non c'è sessione valida
                     return;
                 }
 
@@ -32,7 +37,7 @@ export default function Home() {
                 if (!res.ok) {
                     throw new Error(data.message || 'Impossibile caricare il profilo');
                 }
-                setAccount(data);
+                setAccount(data.user);
             } catch (err) {
                 if (err.name === 'AbortError') return;
                 setErrore(
@@ -41,13 +46,13 @@ export default function Home() {
                         : err.message
                 );
             } finally {
-                setCaricamento(false);
+                if (!controller.signal.aborted) setCaricamento(false);
             }
         };
 
         caricaProfilo();
         return () => controller.abort();
-    }, [token, logout]);
+    }, [authFetch, logout]);
 
     const carte = account?.cartePossedute ?? [];
 
@@ -59,10 +64,9 @@ export default function Home() {
 
             <div className="rpg-content rpg-content--ampio">
 
-                <header className="rpg-title" style={{ position: 'relative' }}>
+                <header className="rpg-title">
                     <h1 className="rpg-title__main">Friends Battle</h1>
                     <p className="rpg-title__sub">TCG Arena</p>
-
                 </header>
 
                 {caricamento && !account && (
@@ -94,7 +98,6 @@ export default function Home() {
                                 </button>
                             </div>
                         </section>
-
 
                         <section className="rpg-window">
                             <h2 className="rpg-window__heading">La tua Collezione</h2>
