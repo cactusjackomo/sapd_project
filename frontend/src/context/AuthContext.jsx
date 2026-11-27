@@ -77,11 +77,18 @@ export function AuthProvider({ children }) {
     // Se, finito il controllo iniziale, non c'è token: torna al login
     useEffect(() => {
         if (loading) return;
-        const publicPaths = ['/', '/register'];
+        const publicPaths = ['/'];
         if (!token && !publicPaths.includes(window.location.pathname)) {
             navigate('/');
         }
     }, [token, loading, navigate]);
+
+    useEffect(() => {
+        if (!window.ethereum) return;
+        const onChange = () => logout();
+        window.ethereum.on('accountsChanged', onChange);
+        return () => window.ethereum.removeListener('accountsChanged', onChange);
+    }, [logout]);
 
     return (
         <AuthContext.Provider value={{ token, user, loading, login, logout, authFetch }}>

@@ -4,43 +4,64 @@ import { useAuth } from '../context/AuthContext.jsx';
 import './Login.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const METAMASK_URL = 'https://metamask.io/download/';
+
+const postJson = (url, body) =>
+    fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // serve per ricevere il cookie del refresh token
+        body: JSON.stringify(body)
+    });
 
 export default function Login() {
     const { login } = useAuth();
     const navigate = useNavigate();
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
     const [errore, setErrore] = useState('');
     const [caricamento, setCaricamento] = useState(false);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const metamaskPresente = Boolean(window.ethereum);
+
+    const accedi = async () => {
         setErrore('');
+
+        // Senza MetaMask: reindirizzamento alla pagina di download
+        if (!window.ethereum) {
+            window.open(METAMASK_URL, '_blank', 'noopener');
+            return;
+        }
+
         setCaricamento(true);
-
         try {
-            const res = await fetch(`${API_URL}/api/auth/login`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include', // serve per ricevere il cookie del refresh token
-                body: JSON.stringify({ email, password })
+            // 1. MetaMask chiede all'utente quale account usare
+            const [address] = await window.ethereum.request({ method: 'eth_requestAccounts' });
+
+            // 2. Il backend genera il messaggio da firmare
+            const nonceRes = await postJson(`${API_URL}/api/auth/wallet/nonce`, { address });
+            const nonceData = await nonceRes.json();
+            if (!nonceRes.ok) throw new Error(nonceData.message);
+
+            // 3. L'utente firma in MetaMask (gratis, nessuna transazione)
+            const signature = await window.ethereum.request({
+                method: 'personal_sign',
+                params: [nonceData.message, address]
             });
+
+            // 4. Il backend verifica la firma e restituisce i token
+            const res = await postJson(`${API_URL}/api/auth/wallet/login`, { address, signature });
             const data = await res.json();
+            if (!res.ok) throw new Error(data.message || 'Accesso non riuscito');
 
-            if (!res.ok) {
-                throw new Error(data.message || 'Accesso non riuscito');
-            }
-
-            login(data.accessToken, data.user); // era login(data.token)
-
+            login(data.accessToken, data.user);
             navigate('/home');
-
         } catch (err) {
-            setErrore(
-                err.message === 'Failed to fetch'
-                    ? 'Server non raggiungibile. Controlla che il backend sia avviato.'
-                    : err.message
-            );
+            if (err.code === 4001) {
+                setErrore('Hai rifiutato la richiesta in MetaMask.');
+            } else if (err.message === 'Failed to fetch') {
+                setErrore('Server non raggiungibile. Controlla che il backend sia avviato.');
+            } else {
+                setErrore(err.message || 'Accesso non riuscito');
+            }
         } finally {
             setCaricamento(false);
         }
@@ -60,47 +81,25 @@ export default function Login() {
 
                 <section className="rpg-window" aria-labelledby="login-heading">
                     <h2 id="login-heading" className="rpg-window__heading">Accesso</h2>
-                    <p className="rpg-window__typewriter">Identificati, sfidante!</p>
+                    <p className="rpg-window__typewriter">Collega il tuo wallet, sfidante!</p>
 
-                    <form className="rpg-form" onSubmit={handleSubmit}>
-                        <div className="rpg-field">
-                            <label htmlFor="login-email">Email</label>
-                            <input
-                                id="login-email"
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                autoComplete="email"
-                                required
-                            />
-                        </div>
+                    {errore && (
+                        <p key={errore} className="rpg-error" role="alert">
+                            {errore}
+                        </p>
+                    )}
 
-                        <div className="rpg-field">
-                            <label htmlFor="login-password">Password</label>
-                            <input
-                                id="login-password"
-                                type="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                autoComplete="current-password"
-                                required
-                            />
-                        </div>
-
-                        {errore && (
-                            <p key={errore} className="rpg-error" role="alert">
-                                {errore}
-                            </p>
-                        )}
-
-                        <button type="submit" className="rpg-button" disabled={caricamento}>
-                            {caricamento ? 'Accesso in corso...' : 'Entra nell’arena'}
-
-                        </button>
-                    </form>
-
-                    <button type="button" className="rpg-link"  onClick={() => navigate('/register')}>
-                        Nuovo giocatore? Crea un account
+                    <button
+                        type="button"
+                        className="rpg-button"
+                        onClick={accedi}
+                        disabled={caricamento}
+                    >
+                        {caricamento
+                            ? 'In attesa di MetaMask...'
+                            : metamaskPresente
+                                ? 'Entra con MetaMask'
+                                : 'Installa MetaMask'}
                     </button>
                 </section>
 
