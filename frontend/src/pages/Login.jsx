@@ -22,12 +22,16 @@ export default function Login() {
 
     const metamaskPresente = Boolean(window.ethereum);
 
+    const apriMetaMask = () => {
+        window.open(METAMASK_URL, '_blank', 'noopener');
+    };
+
     const accedi = async () => {
         setErrore('');
 
         // Senza MetaMask: reindirizzamento alla pagina di download
         if (!window.ethereum) {
-            window.open(METAMASK_URL, '_blank', 'noopener');
+            apriMetaMask();
             return;
         }
 
@@ -95,11 +99,11 @@ export default function Login() {
                         onClick={accedi}
                         disabled={caricamento}
                     >
-                        {caricamento
-                            ? 'In attesa di MetaMask...'
-                            : metamaskPresente
-                                ? 'Entra con MetaMask'
-                                : 'Installa MetaMask'}
+                        {caricamento ? 'In attesa di MetaMask...' : 'Entra con MetaMask'}
+                    </button>
+
+                    <button type="button" className="rpg-link" onClick={apriMetaMask}>
+                        Apri un wallet MetaMask
                     </button>
                 </section>
 
