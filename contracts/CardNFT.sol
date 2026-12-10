@@ -1,24 +1,18 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 
-contract CardNFT is ERC721, Ownable {
+contract CardNFT is ERC721URIStorage, Ownable {
     uint256 private _nextTokenId = 1;
-    string private _baseURIString;
 
-    constructor(string memory baseURI_) ERC721("Friends Battle Card", "FBC") Ownable(msg.sender) {
-        _baseURIString = baseURI_;
-    }
+    constructor() ERC721("Friends Battle Card", "FBC") Ownable(msg.sender) {}
 
-    function mint(address to) external onlyOwner returns (uint256) {
+    function mint(address to, string calldata uri) external onlyOwner returns (uint256) {
         uint256 tokenId = _nextTokenId++;
         _safeMint(to, tokenId);
+        _setTokenURI(tokenId, uri);
         return tokenId;
-    }
-
-    function _baseURI() internal view override returns (string memory) {
-        return _baseURIString;
     }
 }

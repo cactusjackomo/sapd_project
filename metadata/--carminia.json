@@ -1,0 +1,19 @@
+{
+  "name": "Carminia",
+  "description": "Descrizione della carta per Friends Battle.",
+  "image": "ipfs://bafybeidwgu34fmc2l7zkxdrkxheoq4lpkauyoi433vpjxuvkbpreinfnk4/--carminia.png",
+  "attributes": [
+    {
+      "trait_type": "Tipo",
+      "value": "Brucoli"
+    },
+    {
+      "trait_type": "Rarità",
+      "value": "Rara"
+    },
+    {
+      "trait_type": "Personaggio",
+      "value": "Carminia"
+    }
+  ]
+}
