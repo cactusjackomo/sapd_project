@@ -1,0 +1,394 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+/* ---------- Base ---------- */
+.rpg-login {
+    --notte: #0b0b2b;
+    --alba: #3a1a6b;
+    --finestra-chiara: #1a2fa0;
+    --finestra-scura: #0a1260;
+    --oro: #ffd84a;
+    --oro-scuro: #c27a00;
+    --errore: #ff5a5a;
+    --ciano: #5ef0ff;
+
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow-y: auto;
+    display: flex;
+    padding: 32px 16px;
+    background: linear-gradient(180deg, #05051a 0%, var(--notte) 35%, #1d1160 70%, var(--alba) 100%);
+    color: #fff;
+    font-family: 'Press Start 2P', 'Courier New', monospace;
+    -webkit-font-smoothing: none;
+}
+
+.rpg-login *,
+.rpg-login *::before,
+.rpg-login *::after {
+    box-sizing: border-box;
+}
+
+/* ---------- Sfondo: stelle, castello, righe CRT ---------- */
+.rpg-stars {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 3px;
+    background: #fff;
+    z-index: 0;
+    pointer-events: none;
+    box-shadow:
+            8vw 12vh #fff, 21vw 6vh var(--oro), 33vw 28vh #fff, 47vw 9vh #fff,
+            62vw 22vh var(--ciano), 74vw 5vh #fff, 88vw 17vh #fff, 94vw 34vh var(--oro),
+            13vw 41vh #fff, 55vw 44vh #fff, 81vw 48vh #fff, 4vw 58vh var(--ciano);
+    animation: brilla 2.4s steps(2) infinite;
+}
+
+.rpg-stars::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 3px;
+    background: #fff;
+    box-shadow:
+            16vw 20vh #fff, 28vw 36vh var(--oro), 41vw 17vh #fff, 69vw 31vh #fff,
+            91vw 8vh #fff, 36vw 3vh var(--ciano), 78vw 39vh #fff;
+    animation: brilla 2.4s steps(2) 1.2s infinite;
+}
+
+@keyframes brilla {
+    50% { opacity: 0.25; }
+}
+
+.rpg-skyline {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 22vh;
+    background: #04041a;
+    z-index: 1;
+    pointer-events: none;
+    clip-path: polygon(
+            0% 100%, 0% 70%, 6% 70%, 6% 55%, 10% 55%, 10% 65%, 16% 65%, 16% 45%,
+            18% 45%, 18% 35%, 20% 35%, 20% 45%, 22% 45%, 22% 65%, 30% 65%, 30% 75%,
+            40% 75%, 40% 60%, 44% 60%, 44% 50%, 48% 50%, 48% 60%, 52% 60%, 52% 75%,
+            62% 75%, 62% 65%, 70% 65%, 70% 40%, 72% 40%, 72% 28%, 75% 28%, 75% 40%,
+            77% 40%, 77% 65%, 85% 65%, 85% 58%, 90% 58%, 90% 70%, 100% 70%, 100% 100%
+    );
+}
+
+.rpg-scanlines {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+            to bottom,
+            transparent 0 3px,
+            rgba(0, 0, 0, 0.14) 3px 4px
+    );
+}
+
+/* ---------- Contenuto ---------- */
+.rpg-content {
+    position: relative;
+    z-index: 2;
+    margin: auto;
+    width: min(100%, 440px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+}
+
+/* ---------- Titolo ---------- */
+.rpg-title {
+    text-align: center;
+}
+
+.rpg-title__main {
+    margin: 0;
+    font-size: clamp(22px, 7vw, 40px);
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--oro);
+    text-shadow: 3px 3px 0 var(--oro-scuro), 6px 6px 0 #000;
+}
+
+.rpg-title__sub {
+    margin: 18px 0 0;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--ciano);
+    text-shadow: 2px 2px 0 #000;
+}
+
+/* ---------- Finestra di dialogo ---------- */
+.rpg-window {
+    position: relative;
+    width: 100%;
+    padding: 30px 22px 20px;
+    background: linear-gradient(180deg, var(--finestra-chiara), var(--finestra-scura));
+    border: 4px solid #fff;
+    border-radius: 6px;
+    box-shadow:
+            0 0 0 4px #000,
+            10px 10px 0 4px rgba(0, 0, 0, 0.45),
+            inset 0 0 0 3px #3a53d6;
+}
+
+.rpg-window__heading {
+    position: absolute;
+    top: -20px;
+    left: 16px;
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--oro);
+    background: #000;
+    border: 3px solid #fff;
+}
+
+/* Testo che si scrive da solo: se cambi la frase, aggiorna 23ch e steps(23) col numero di caratteri */
+.rpg-window__typewriter {
+    box-sizing: content-box;
+    width: 23ch;
+    max-width: 100%;
+    margin: 0 0 22px;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    border-right: 0.6em solid var(--oro);
+    animation: scrivi 1.4s steps(23) 0.3s both, cursore 0.8s steps(1) infinite;
+}
+
+@keyframes scrivi {
+    from { width: 0; }
+    to { width: 23ch; }
+}
+
+@keyframes cursore {
+    50% { border-right-color: transparent; }
+}
+
+/* ---------- Form ---------- */
+.rpg-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.rpg-field {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-left: 20px;
+}
+
+.rpg-field label {
+    font-size: 10px;
+    color: #cfd8ff;
+}
+
+/* Triangolo del menu RPG: compare accanto al campo attivo */
+.rpg-field::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -1px;
+    border-left: 10px solid var(--oro);
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    opacity: 0;
+}
+
+.rpg-field:focus-within::before {
+    opacity: 1;
+    animation: cursore-menu 0.8s steps(1) infinite;
+}
+
+@keyframes cursore-menu {
+    50% { opacity: 0; }
+}
+
+.rpg-field input {
+    width: 100%;
+    padding: 12px 10px;
+    font: inherit;
+    font-size: 12px;
+    color: #fff;
+    background: #000;
+    border: 3px solid #fff;
+    border-radius: 0;
+    caret-color: var(--oro);
+    outline: none;
+}
+
+.rpg-field input:focus {
+    border-color: var(--oro);
+    box-shadow: 0 0 0 3px #000, 0 0 0 6px var(--oro);
+}
+
+.rpg-field input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 100px #000 inset;
+    -webkit-text-fill-color: #fff;
+}
+
+/* ---------- Errore ---------- */
+.rpg-error {
+    margin: 0;
+    padding: 10px;
+    font-size: 10px;
+    line-height: 1.7;
+    color: #ffb3b3;
+    background: #3b0a0a;
+    border: 3px solid var(--errore);
+    animation: scuoti 0.4s steps(4);
+}
+
+@keyframes scuoti {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+}
+
+/* ---------- Pulsanti ---------- */
+.rpg-button {
+    width: 100%;
+    margin-top: 6px;
+    padding: 14px 10px;
+    font: inherit;
+    font-size: 12px;
+    color: #1a1000;
+    background: var(--oro);
+    border: 4px solid #000;
+    cursor: pointer;
+    box-shadow:
+            inset -4px -4px 0 var(--oro-scuro),
+            inset 4px 4px 0 #fff4a8,
+            0 6px 0 #000;
+}
+
+.rpg-button:hover:not(:disabled) {
+    background: #ffe97a;
+}
+
+.rpg-button:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow:
+            inset -4px -4px 0 var(--oro-scuro),
+            inset 4px 4px 0 #fff4a8,
+            0 2px 0 #000;
+}
+
+.rpg-button:focus-visible {
+    outline: 3px dashed #fff;
+    outline-offset: 4px;
+}
+
+.rpg-button:disabled {
+    background: #8a8a8a;
+    cursor: wait;
+    box-shadow:
+            inset -4px -4px 0 #5a5a5a,
+            inset 4px 4px 0 #b5b5b5,
+            0 6px 0 #000;
+}
+
+.rpg-link {
+    display: block;
+    margin: 22px auto 0;
+    padding: 4px;
+    font: inherit;
+    font-size: 9px;
+    line-height: 1.6;
+    color: var(--ciano);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.rpg-link:hover {
+    color: #fff;
+}
+
+.rpg-link:focus-visible {
+    outline: 3px dashed #fff;
+    outline-offset: 4px;
+}
+
+/* ---------- Fazioni e frase finale ---------- */
+.rpg-factions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rpg-factions li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 9px;
+    color: #e6e9ff;
+    text-shadow: 2px 2px 0 #000;
+}
+
+.rpg-factions li::before {
+    content: '';
+    flex: none;
+    width: 12px;
+    height: 12px;
+    background: var(--colore);
+    border: 2px solid #000;
+    box-shadow: 0 0 0 2px #fff;
+}
+
+.rpg-factions .brucoli { --colore: #7cff7c; }
+.rpg-factions .mensa { --colore: #ffa94d; }
+.rpg-factions .corso-l { --colore: #5ec8ff; }
+.rpg-factions .creatori { --colore: #c58bff; }
+
+.rpg-tagline {
+    max-width: 360px;
+    margin: -8px 0 0;
+    font-size: 8px;
+    line-height: 2;
+    text-align: center;
+    color: #b9c2ff;
+    text-shadow: 2px 2px 0 #000;
+}
+
+/* ---------- Schermi piccoli ---------- */
+@media (max-width: 480px) {
+    .rpg-window {
+        padding: 30px 16px 20px;
+    }
+
+    /* Sotto i 16px iOS ingrandisce la pagina quando si tocca un campo */
+    .rpg-field input {
+        font-size: 16px;
+    }
+}
+
+/* ---------- Movimento ridotto ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .rpg-login *,
+    .rpg-login *::before,
+    .rpg-login *::after {
+        animation: none !important;
+    }
+}

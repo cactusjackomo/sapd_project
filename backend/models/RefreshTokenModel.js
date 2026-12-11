@@ -13,8 +13,11 @@ const refreshTokenSchema = new mongoose.Schema({
     },
     Data: {
         type: Date,
-        default: Date.now
+        default: Date.now,
+        expires: '7d'
     }
-})
+});
 
-export default mongoose.model('RefreshToken', refreshTokenSchema);
+const RefreshToken = mongoose.model('RefreshToken', refreshTokenSchema);
+
+export default RefreshToken;

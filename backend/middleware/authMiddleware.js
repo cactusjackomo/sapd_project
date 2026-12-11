@@ -12,7 +12,7 @@ function ControlloToken(req, res, next) {
 
     // Estrae il token dall'header
     const token = headAuth.split(' ')[1];
-     try {
+    try {
         // Verifica firma e scadenza del token
         const decoded = jwt.verify(
             token,
