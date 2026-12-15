@@ -34,8 +34,14 @@ const moveSchema = new mongoose.Schema({
     sideEffect: {
         type: String,
         trim: true,
+        enum: [
+            'FULL_HEAL',
+            'HALF_MEAL',
+            'BLOCK_COMMON_MOVE',
+            'LUCKY_WHEEL'
+        ],
         required: function() {
-            return this.tipologia === ' Effetto';
+            return this.tipologia === 'Effetto';
         }
     }
 });
