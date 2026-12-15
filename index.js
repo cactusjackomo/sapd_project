@@ -4,8 +4,7 @@ import cookieParser from 'cookie-parser';
 import 'dotenv/config';
 
 //Importazione dei router
-import authRoutes from './routes/authRoutes.js';
-
+import authRoutes from './backend/routes/authRoutes.js';
 
 const port = process.env.PORT;
 const app = express();
