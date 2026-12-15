@@ -14,10 +14,22 @@ if (!process.env.ACCESS_TOKEN || !process.env.REFRESH_ACCESS_TOKEN) {
     process.exit(1);
 }
 
+const isLocalhostOrigin = (origin) => {
+    if (!origin) return true; // richieste senza origin (es. Postman, curl, server-to-server)
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+};
+
 app.use(cors({
-    origin: 'http://localhost:5173',
-    credentials: true               // era questo a mancare
+    origin: (origin, callback) => {
+        if (isLocalhostOrigin(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error(`Origine non consentita da CORS: ${origin}`));
+        }
+    },
+    credentials: true
 }));
+
 app.use(express.json());
 app.use(cookieParser());            // prima delle routes
 

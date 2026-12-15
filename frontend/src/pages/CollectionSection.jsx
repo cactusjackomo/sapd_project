@@ -7,6 +7,9 @@ const CARD_NFT_ABI = [
     "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)"
 ];
 
+const CHUNK_SIZE = 9000;
+const START_BLOCK = 0; // Opzionale: inserisci il blocco di deploy per velocizzare
+
 function resolveIpfs(uri) {
     if (!uri) return "";
     if (uri.startsWith("ipfs://")) {
@@ -21,6 +24,16 @@ function getAttribute(attributes, traitType) {
         (attr) => attr.trait_type?.toLowerCase() === traitType.toLowerCase()
     );
     return found?.value ?? "";
+}
+
+async function queryEventsInChunks(contract, filter, latestBlock, startBlock = 0) {
+    const allEvents = [];
+    for (let from = startBlock; from <= latestBlock; from += CHUNK_SIZE) {
+        const to = Math.min(from + CHUNK_SIZE - 1, latestBlock);
+        const chunkEvents = await contract.queryFilter(filter, from, to);
+        allEvents.push(...chunkEvents);
+    }
+    return allEvents;
 }
 
 export default function CollectionSection({ walletAddress, contractAddress }) {
@@ -44,9 +57,14 @@ export default function CollectionSection({ walletAddress, contractAddress }) {
                 const provider = new BrowserProvider(window.ethereum);
                 const contract = new Contract(contractAddress, CARD_NFT_ABI, provider);
 
-                // Recupera tutti i trasferimenti in ingresso verso l'utente
+                const latestBlock = await provider.getBlockNumber();
                 const filterToUser = contract.filters.Transfer(null, walletAddress);
-                const events = await contract.queryFilter(filterToUser, 0, "latest");
+                const events = await queryEventsInChunks(
+                    contract,
+                    filterToUser,
+                    latestBlock,
+                    START_BLOCK
+                );
 
                 const candidateIds = [
                     ...new Set(events.map((ev) => ev.args.tokenId.toString()))

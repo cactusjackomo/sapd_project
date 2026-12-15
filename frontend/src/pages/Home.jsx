@@ -7,6 +7,13 @@ import './Home.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const CARD_NFT_ADDRESS = import.meta.env.VITE_CARD_NFT_ADDRESS || '';
+const PINATA_GATEWAY =
+    import.meta.env.VITE_PINATA_GATEWAY ||
+    'https://crimson-academic-cockroach-686.mypinata.cloud/ipfs/';
+
+const CHUNK_SIZE = 9000;
+const START_BLOCK = 12217790;
+const DELAY_MS = 120;
 
 const CARD_NFT_ABI = [
     'function ownerOf(uint256 tokenId) view returns (address)',
@@ -14,15 +21,31 @@ const CARD_NFT_ABI = [
     'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)'
 ];
 
+const IPFS_GATEWAYS = [
+    PINATA_GATEWAY.endsWith('/') ? PINATA_GATEWAY : `${PINATA_GATEWAY}/`,
+    'https://gateway.pinata.cloud/ipfs/',
+    'https://ipfs.io/ipfs/',
+    'https://dweb.link/ipfs/'
+];
+
 // Associa il valore di "Tipo" nei metadati alla classe CSS (rpg-carta--xxx).
 const CLASSE_FAZIONE = {
     // mensa: 'mensa',
 };
 
-function resolveIpfs(uri) {
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function extractIpfsPath(uri) {
+    if (!uri || !uri.startsWith('ipfs://')) return '';
+    return uri.slice('ipfs://'.length).replace(/^ipfs\//, '');
+}
+
+function resolveIpfs(uri, gatewayIndex = 0) {
     if (!uri) return '';
     if (uri.startsWith('ipfs://')) {
-        return uri.replace('ipfs://', 'https://ipfs.io/ipfs/');
+        const path = extractIpfsPath(uri);
+        const gateway = IPFS_GATEWAYS[gatewayIndex] || IPFS_GATEWAYS[0];
+        return `${gateway}${path}`;
     }
     return uri;
 }
@@ -43,6 +66,104 @@ function extractWalletFromUser(user) {
         user.wallet ||
         user.ethAddress ||
         ''
+    );
+}
+
+async function fetchMetadataFromIpfs(rawUri, timeoutMs = 8000) {
+    if (!rawUri) return null;
+
+    if (!rawUri.startsWith('ipfs://')) {
+        const res = await fetch(rawUri);
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status} sui metadati`);
+        }
+        return await res.json();
+    }
+
+    let lastError;
+    for (let i = 0; i < IPFS_GATEWAYS.length; i++) {
+        const url = resolveIpfs(rawUri, i);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const res = await fetch(url, { signal: controller.signal });
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status} da ${url}`);
+            }
+            return await res.json();
+        } catch (err) {
+            lastError =
+                err?.name === 'AbortError'
+                    ? new Error(`Timeout caricamento metadati (${url})`)
+                    : err;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    throw lastError || new Error('Impossibile scaricare i metadati IPFS');
+}
+
+async function queryChunkWithRetry(contract, filter, from, to, retries = 3) {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+            return await contract.queryFilter(filter, from, to);
+        } catch (err) {
+            const isRpcInternalError =
+                err?.code === -32603 ||
+                err?.info?.error?.code === -32603 ||
+                String(err?.message || '').includes('-32603');
+
+            if (!isRpcInternalError || attempt === retries) {
+                throw err;
+            }
+            await sleep(500 * (attempt + 1));
+        }
+    }
+}
+
+async function queryEventsInChunks(contract, filter, latestBlock, startBlock = START_BLOCK) {
+    const allEvents = [];
+    const safeStart = Math.max(0, Number(startBlock) || 0);
+
+    for (let from = safeStart; from <= latestBlock; from += CHUNK_SIZE) {
+        const to = Math.min(from + CHUNK_SIZE - 1, latestBlock);
+        const chunkEvents = await queryChunkWithRetry(contract, filter, from, to);
+        allEvents.push(...chunkEvents);
+        if (DELAY_MS > 0 && to < latestBlock) {
+            await sleep(DELAY_MS);
+        }
+    }
+    return allEvents;
+}
+
+function CardImage({ rawImageUri, alt, className }) {
+    const [gatewayIdx, setGatewayIdx] = useState(0);
+    const [hidden, setHidden] = useState(false);
+
+    useEffect(() => {
+        setGatewayIdx(0);
+        setHidden(false);
+    }, [rawImageUri]);
+
+    const src = resolveIpfs(rawImageUri, gatewayIdx);
+    if (!src || hidden) return null;
+
+    const handleError = () => {
+        if (rawImageUri?.startsWith('ipfs://') && gatewayIdx + 1 < IPFS_GATEWAYS.length) {
+            setGatewayIdx((prev) => prev + 1);
+        } else {
+            setHidden(true);
+        }
+    };
+
+    return (
+        <img
+            src={src}
+            alt={alt}
+            className={className}
+            onError={handleError}
+        />
     );
 }
 
@@ -143,8 +264,14 @@ export default function Home() {
                 const provider = new BrowserProvider(window.ethereum);
                 const contract = new Contract(CARD_NFT_ADDRESS, CARD_NFT_ABI, provider);
 
+                const latestBlock = await provider.getBlockNumber();
                 const filterToUser = contract.filters.Transfer(null, walletAddress);
-                const events = await contract.queryFilter(filterToUser, 0, 'latest');
+                const events = await queryEventsInChunks(
+                    contract,
+                    filterToUser,
+                    latestBlock,
+                    START_BLOCK
+                );
 
                 const candidateIds = [
                     ...new Set(events.map((ev) => ev.args.tokenId.toString()))
@@ -159,20 +286,14 @@ export default function Home() {
                     }
 
                     const rawUri = await contract.tokenURI(tokenId);
-                    const metadataUrl = resolveIpfs(rawUri);
-                    if (!metadataUrl) continue;
-
-                    const res = await fetch(metadataUrl);
-                    if (!res.ok) {
-                        throw new Error(`Errore nel caricamento dei metadati per la carta #${tokenId}`);
-                    }
-                    const meta = await res.json();
+                    const meta = await fetchMetadataFromIpfs(rawUri);
+                    if (!meta) continue;
 
                     ownedCards.push({
                         tokenId,
                         name: meta.name ?? `Carta #${tokenId}`,
                         description: meta.description ?? '',
-                        image: resolveIpfs(meta.image),
+                        rawImageUri: meta.image ?? '',
                         tipo: getAttribute(meta.attributes, 'Tipo'),
                         rarita: getAttribute(meta.attributes, 'Rarità'),
                         personaggio: getAttribute(meta.attributes, 'Personaggio')
@@ -283,13 +404,11 @@ export default function Home() {
                                                 key={carta.tokenId}
                                                 className={`rpg-carta rpg-carta--${CLASSE_FAZIONE[classeTipo] || 'neutra'}`}
                                             >
-                                                {carta.image && (
-                                                    <img
-                                                        src={carta.image}
-                                                        alt={carta.name}
-                                                        className="rpg-carta__img"
-                                                    />
-                                                )}
+                                                <CardImage
+                                                    rawImageUri={carta.rawImageUri}
+                                                    alt={carta.name}
+                                                    className="rpg-carta__img"
+                                                />
                                                 <h3 className="rpg-carta__nome">{carta.name}</h3>
                                                 {carta.tipo && (
                                                     <p className="rpg-carta__tipo">Tipo: {carta.tipo}</p>
