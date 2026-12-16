@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import { CardTypes } from '../constants/CardTypes.js';
+import {MoveCategories,MoveTypes, MoveEffects} from '../constants/MoveConstants.js';
 
 const moveSchema = new mongoose.Schema({
     nome: {
@@ -6,14 +8,19 @@ const moveSchema = new mongoose.Schema({
         required: true,
         trim: true
     },
+    descrizione: {
+        type: String,
+        trim: true,
+        default: ''
+    },
     categoria: {
         type: String,
         required: true,
-        enum: ['Personalizzata', 'Comune']
+        enum: Object.values(MoveCategories)
     },
     tipo: {
         type: String,
-        enum: ['Brucoli', 'Mensa', 'Corso L', 'Creatori'],
+        enum: Object.values(CardTypes),
         required: function () {
             return this.categoria === 'Comune';
         }
@@ -21,7 +28,7 @@ const moveSchema = new mongoose.Schema({
     tipologia: {
         type: String,
         required: true,
-        enum: ['Danno', 'Effetto']
+        enum: Object.values(MoveTypes)
     },
     danno: {
         type: Number,
@@ -34,24 +41,41 @@ const moveSchema = new mongoose.Schema({
     sideEffect: {
         type: String,
         trim: true,
-        enum: [
-            'FULL_HEAL',
-            'HALF_MEAL',
-            'BLOCK_COMMON_MOVE',
-            'LUCKY_WHEEL'
-        ],
+        enum: Object.values(MoveEffects),
         required: function() {
             return this.tipologia === 'Effetto';
         }
     }
 });
 
+moveSchema.pre('validate', function () {
+
+    if (this.tipologia === MoveTypes.DANNO) {
+        if (this.sideEffect != null) {
+            this.invalidate(
+                'sideEffect',
+                'Una mossa di danno non può avere un effetto speciale'
+            );
+        }
+    }
+
+    if (this.tipologia === MoveTypes.EFFETTO) {
+        if (this.danno != null) {
+            this.invalidate(
+                'danno',
+                'Una mossa di effetto non può avere un valore di danno'
+            );
+        }
+    }
+});
+
+
 //Consente una sola mossa comune per ogni tipo
 moveSchema.index(
     { tipo: 1 },
     {
         unique: true,
-        partialFilterExpression: { categoria: 'Comune' }
+        partialFilterExpression: { categoria: MoveCategories.COMUNE}
     }
 );
 

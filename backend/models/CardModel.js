@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import { CardTypes } from '../constants/CardTypes.js';
+import { MoveCategories } from '../constants/MoveConstants.js';
 
 
 const cardSchema = new mongoose.Schema({
@@ -10,12 +12,24 @@ const cardSchema = new mongoose.Schema({
     tipo: {
         type: String,
         required: true,
-        enum: ['Brucoli', 'Mensa', 'Corso L', 'Creatori']
+        enum: Object.values(CardTypes)
     },
     mossaPersonalizzata: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Move',
-        required: true
+        required: true,
+
+        validate: {
+        validator: async function (moveId) {
+
+            const move = await mongoose.model('Move')
+                .findById(moveId);
+
+            return move !== null && move.categoria === MoveCategories.PERSONALIZZATA;
+        },
+
+        message: 'La carta deve essere associata a una mossa personalizzata valida'
+    }
     },
     immagine: {
         type: String,
@@ -28,7 +42,9 @@ const cardSchema = new mongoose.Schema({
         max: [999, 'Gli HP non possono superare 999']
     }
 }, {
-    timestamps: true
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true }
 });
 
 
@@ -38,7 +54,7 @@ cardSchema.virtual('mossaComune', {
     localField: 'tipo',
     foreignField: 'tipo',
     justOne: true,
-    match: { categoria: 'Comune' }
+    match: { categoria: MoveCategories.COMUNE }
 });
 
 export default mongoose.model('Card', cardSchema);
