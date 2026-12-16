@@ -8,6 +8,7 @@ function App() {
         <Routes>
             <Route path="/" element={<Login />} />
             <Route path="/home" element={<Home />} />
+            <Route path="/select-card" element={<Home battleSelection />} />
             <Route path="*" element={<Navigate to="/" replace />} />
             <Route path="/loader" element={<MatchMakingLoader />} />
         </Routes>

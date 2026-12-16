@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import authRoutes from './routes/authRoutes.js';
+import cardRoutes from './routes/cardRoutes.js';
 
 const port = process.env.PORT || 3000;
 const app = express();
@@ -34,6 +35,7 @@ app.use(express.json());
 app.use(cookieParser());            // prima delle routes
 
 app.use('/api/auth', authRoutes);
+app.use('/api/cards', cardRoutes);
 
 mongoose
     .connect(process.env.MONGODB_URI)

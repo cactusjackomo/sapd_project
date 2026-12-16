@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
 import './Login.css';
 import './Home.css';
+import BattleCardDetails from './BattleCardDetails';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const CARD_NFT_ADDRESS = import.meta.env.VITE_CARD_NFT_ADDRESS || '';
@@ -30,7 +31,10 @@ const IPFS_GATEWAYS = [
 
 // Associa il valore di "Tipo" nei metadati alla classe CSS (rpg-carta--xxx).
 const CLASSE_FAZIONE = {
-    // mensa: 'mensa',
+    brucoli: 'brucoli',
+    mensa: 'mensa',
+    'corso l': 'corso-l',
+    creatori: 'creatori',
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -167,7 +171,7 @@ function CardImage({ rawImageUri, alt, className }) {
     );
 }
 
-export default function Home() {
+export default function Home({ battleSelection = false }) {
     const { authFetch, logout } = useAuth();
     const navigate = useNavigate();
 
@@ -179,6 +183,37 @@ export default function Home() {
     const [cards, setCards] = useState([]);
     const [loadingCards, setLoadingCards] = useState(false);
     const [cardsError, setCardsError] = useState('');
+
+    const [catalog, setCatalog] = useState([]);
+    const [catalogStatus, setCatalogStatus] = useState('idle');
+
+    useEffect(() => {
+        if (!battleSelection) return;
+        const controller = new AbortController();
+        setCatalogStatus('loading');
+        authFetch(`${API_URL}/api/cards`, { signal: controller.signal })
+            .then(async (res) => {
+                if (!res.ok) throw new Error('Catalogo non disponibile');
+                const data = await res.json();
+                if (!controller.signal.aborted) {
+                    setCatalog(data.cards);
+                    setCatalogStatus('ready');
+                }
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setCatalogStatus('error');
+            });
+        return () => controller.abort();
+    }, [battleSelection, authFetch]);
+
+    // Associazione provvisoria: i metadati NFT non contengono un ID del catalogo.
+    const findBattleCard = (nft) => {
+        const normalize = (value) => String(value ?? '').trim().toLowerCase();
+        const matches = catalog.filter((card) =>
+            normalize(card.nome) === normalize(nft.name) &&
+            normalize(card.tipo) === normalize(nft.tipo));
+        return matches.length === 1 ? matches[0] : null;
+    };
 
     // 1. Carica profilo utente e determina l'indirizzo del wallet connesso
     useEffect(() => {
@@ -326,7 +361,7 @@ export default function Home() {
             <div className="rpg-skyline" aria-hidden="true" />
             <div className="rpg-scanlines" aria-hidden="true" />
 
-            <div className="rpg-content rpg-content--ampio">
+            <div className={`rpg-content rpg-content--ampio${battleSelection ? ' rpg-content--selection' : ''}`}>
 
                 <header className="rpg-title">
                     <h1 className="rpg-title__main">Friends Battle</h1>
@@ -347,13 +382,13 @@ export default function Home() {
 
                 {account && !caricamento && (
                     <>
-                        <section className="rpg-window">
+                        {!battleSelection && <section className="rpg-window">
                             <h2 className="rpg-window__heading">Menu Principale</h2>
 
                             <div className="rpg-menu-grid">
                                 <button
                                     className="rpg-button rpg-button--primary"
-                                    onClick={() => navigate('/loader')}
+                                    onClick={() => navigate('/select-card')}
                                 >
                                     Cerca Partita
                                 </button>
@@ -364,10 +399,13 @@ export default function Home() {
                                     Logout
                                 </button>
                             </div>
-                        </section>
+                        </section>}
 
                         <section className="rpg-window" aria-label="Collezione Carte">
-                            <h2 className="rpg-window__heading">La tua Collezione</h2>
+                            <h2 className="rpg-window__heading">{battleSelection ? 'Scegli la tua carta' : 'La tua Collezione'}</h2>
+                            {battleSelection && <button className="rpg-button" onClick={() => navigate('/home')}>Torna al menu</button>}
+                            {battleSelection && catalogStatus === 'loading' && <p className="rpg-testo">Caricamento statistiche...</p>}
+                            {battleSelection && catalogStatus === 'error' && <p className="rpg-error" role="alert">Catalogo non disponibile. Riprova tornando al menu.</p>}
 
                             {!CARD_NFT_ADDRESS && (
                                 <p className="rpg-error" role="alert">
@@ -422,6 +460,11 @@ export default function Home() {
                                                     </p>
                                                 )}
                                                 <span className="rpg-carta__hp">ID #{carta.tokenId}</span>
+                                                {battleSelection && catalogStatus === 'ready' && (
+                                                    <BattleCardDetails card={findBattleCard(carta)} onSelect={() => navigate('/loader', {
+                                                        state: { selectedCard: { ...carta, catalogId: findBattleCard(carta)._id } }
+                                                    })} />
+                                                )}
                                             </li>
                                         );
                                     })}

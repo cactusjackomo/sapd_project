@@ -136,3 +136,80 @@
 .rpg-carta--corso-l { --colore: #5ec8ff; }
 .rpg-carta--creatori { --colore: #c58bff; }
 .rpg-carta--neutra { --colore: #fff; }
+.rpg-content--ampio.rpg-content--selection { grid-template-columns: minmax(0, 1fr); }
+.rpg-content--selection .rpg-carte {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 210px));
+    justify-content: center;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.rpg-content--selection .rpg-carta {
+    min-width: 0;
+    padding: 10px;
+    gap: 6px;
+}
+
+.rpg-content--selection .rpg-carta__img {
+    width: 100%;
+    height: 170px;
+    object-fit: contain;
+    display: block;
+}
+
+.rpg-content--selection .rpg-carta .rpg-button {
+    padding: 10px 6px;
+    font-size: 10px;
+}
+.rpg-battle-move {
+    border-top: 1px solid #777; 
+    padding-top: 8px; 
+    font-size: 10px; 
+    line-height: 1.7; 
+    overflow-wrap: anywhere; 
+}
+.rpg-battle-move p { 
+    margin: 0 0 4px; 
+}
+.rpg-content--selection .rpg-carta .rpg-button { 
+    margin-top: auto; 
+}
+
+/* Griglia selezione carte */
+.rpg-content--selection .rpg-carte {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 280px));
+    justify-content: center;
+    align-items: start;
+    gap: 16px;
+    margin-top: 12px;
+}
+
+/* Dimensioni singola carta */
+.rpg-content--selection .rpg-carta {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8px;
+    gap: 6px;
+
+    border: 3px solid #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Dimensioni immagine NFT */
+.rpg-content--selection .rpg-carta__img {
+    width: 100%;
+    height: clamp(120px, 23vh, 220px);
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+    border-radius: 8px;
+}
+
+/* Pulsante di selezione */
+.rpg-content--selection .rpg-carta .rpg-button {
+    padding: 8px;
+    font-size: 10px;
+}
