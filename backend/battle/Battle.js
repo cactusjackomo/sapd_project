@@ -1,101 +1,170 @@
-import BattleState from './BattleState.js';
+import { randomUUID, randomInt } from 'node:crypto';
+
+import BattleCard from './BattleCard.js';
+import { BattleState } from './BattleState.js';
 
 export default class Battle {
 
-    constructor(id, player1, player2) {
+    constructor(player1, player2) {
 
-        this.id = id;
+        if (player1?.userId == null || player2?.userId == null) {
+            throw new Error('Identificativo del giocatore mancante');
+        }
 
-        this.players = {
-            player1: this.initializePlayer(player1),
-            player2: this.initializePlayer(player2)
-        };
-
-        this.state = BattleState.TURN_SELECTION;
-
-        this.currentPlayer = 'player1';
-
-        this.turn = 1;
-
-        this.winner = null;
-
-        this.history = [];
-    }
-
-    initializePlayer(player) {
-
-        const card = player.card;
-
-        if (!card.mossaPersonalizzata || !card.mossaComune) {
+        if (String(player1.userId) === String(player2.userId)) {
             throw new Error(
-                'La carta non possiede entrambe le mosse'
+                'Un giocatore non può sfidare se stesso'
             );
         }
+
+        this.id = randomUUID();
+
+        this.state = BattleState.WAITING_FOR_DEPOSITS;
+
+        this.players = [
+            this.createPlayer(player1),
+            this.createPlayer(player2)
+        ];
+
+        this.currentPlayerId = null;
+
+        this.turnNumber = 0;
+
+        this.winnerId = null;
+
+        this.finishReason = null;
+
+        this.createdAt = new Date();
+
+        this.finishedAt = null;
+    }
+
+    createPlayer(player) {
 
         return {
             userId: String(player.userId),
 
-            card: {
-                id: String(card._id),
-                nome: card.nome,
-                tipo: card.tipo,
-                immagine: card.immagine,
+            username: player.username,
 
-                hp: card.hp,
-                maxHp: card.hp,
+            walletAddress: player.walletAddress,
 
-                moves: [
-                    card.mossaPersonalizzata,
-                    card.mossaComune
-                ].map(move => ({
-                    ...move,
-                    _id: String(move._id)
-                })),
-                sideEffectUses: 0,
+            tokenId: String(player.tokenId),
 
-                commonMoveBlockedTurns: 0
-            }
+            card: new BattleCard(player.card),
+
+            deposited: false,
+
+            consecutiveTimeouts: 0
         };
     }
 
+    getPlayer(userId) {
+
+        const player = this.players.find(
+            player => player.userId === String(userId)
+        );
+
+        if (!player) {
+            throw new Error(
+                'Giocatore non presente nella battaglia'
+            );
+        }
+
+        return player;
+    }
+
+    getOpponent(userId) {
+
+        const player = this.getPlayer(userId);
+
+        return this.players.find(
+            opponent => opponent.userId !== player.userId
+        );
+    }
+
     getCurrentPlayer() {
-        return this.players[this.currentPlayer];
+
+        if (this.currentPlayerId === null) {
+            return null;
+        }
+
+        return this.getPlayer(this.currentPlayerId);
     }
 
-    getOpponent() {
+    //WAITING_FOR_DEPOSITS STATE
+    areBothDeposited() {
 
-        return this.currentPlayer === 'player1'
-            ? this.players.player2
-            : this.players.player1;
+    return this.players.every(
+        player => player.deposited === true
+    );
+}
+
+confirmDeposit(userId) {
+
+    const player = this.getPlayer(userId);
+
+    if (player.deposited) {
+        return;
     }
 
-    switchTurn() {
-
-        this.currentPlayer =
-            this.currentPlayer === 'player1'
-                ? 'player2'
-                : 'player1';
-
-        this.turn++;
+    if (this.state !== BattleState.WAITING_FOR_DEPOSITS) {
+        throw new Error(
+            'La battaglia non è in attesa dei depositi'
+        );
     }
 
-    addEvent(event) {
+    player.deposited = true;
 
-        this.history.push({
-            ...event,
-            turn: this.turn
-        });
-    }
-
-    endBattle(winnerId) {
-
-        this.winner = winnerId;
-
-        this.state = BattleState.MATCH_ENDED;
-    }
-
-    isFinished() {
-
-        return this.state === BattleState.MATCH_ENDED;
+    if (this.areBothDeposited()) {
+        this.state = BattleState.COIN_TOSS;
     }
 }
+
+cancel() {
+
+    if (this.state !== BattleState.WAITING_FOR_DEPOSITS) {
+        throw new Error(
+            'La battaglia non può essere annullata'
+        );
+    }
+
+    this.state = BattleState.CANCELLED;
+
+    this.finishedAt = new Date();
+}
+
+//COIN_TOSS state
+tossCoin(){
+
+    if (this.state !== BattleState.COIN_TOSS) {
+        throw new Error(
+            'Il lancio della moneta non è consentito'
+        );
+    }
+
+    if (!this.areBothDeposited()) {
+        throw new Error(
+            'Entrambi i giocatori devono depositare il proprio NFT'
+        );
+    }
+
+    const randomIndex = randomInt(0, 2);
+    const firstPlayer = this.players[randomIndex];
+    
+    this.firstPlayerId = firstPlayer.userId;
+    this.currentPlayerId = firstPlayer.userId;
+
+    this.turnNumber = 1;
+    this.state = BattleState.IN_PROGRESS;
+
+    return {
+        firstPlayerId: firstPlayer.userId,
+        username: firstPlayer.username,
+        turnNumber: this.turnNumber
+    };
+}
+
+}
+
+
+

@@ -1,6 +1,6 @@
 export default class BattleCard {
 
-    constructor(card, personalMove, commonMove) {
+    constructor(card) {
 
         this.id = String(card._id);
 
@@ -12,9 +12,11 @@ export default class BattleCard {
 
         this.hp = card.hp;
 
+        this.immagine = card.immagine;
+
         this.moves = [
-            personalMove,
-            commonMove
+            card.mossaPersonalizzata,
+            card.mossaComune
         ];
 
         this.sideEffectUses = 0; 
@@ -22,8 +24,21 @@ export default class BattleCard {
         this.commonMoveBlockedTurns = 0; //Turni rimanenti durante la quale la mossa comune è bloccata
     }
 
-    isDefeated() {
+    takeDamage(amount) {
+        if (!Number.isFinite(amount) || amount < 0) {
+            throw new Error('Danno non valido');
+        }
+        this.hp = Math.max(0, this.hp - amount);
+    }
 
+    heal(amount) {
+        if(!Number.isFinite(amount) || amount < 0) {
+            throw new Error('Valore di cura non valido');
+        }
+        this.hp = Math.min(this.maxHp, this.hp + amount);
+    }
+
+    isDefeated() {
         return this.hp <= 0;
     }
 

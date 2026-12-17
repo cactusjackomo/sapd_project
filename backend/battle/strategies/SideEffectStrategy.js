@@ -1,8 +1,13 @@
 import sideEffects from '../effects/SideEffects.js';
+import { MoveTypes } from '../../constants/MoveConstants.js';
 
 export default class SideEffectStrategy {
 
     execute(attacker, defender, move) {
+        
+        if (!move || move.tipologia !== MoveTypes.EFFETTO) {
+            throw new Error('La mossa non è di tipo Effetto');
+        }
 
         const effectName = move.sideEffect;
 

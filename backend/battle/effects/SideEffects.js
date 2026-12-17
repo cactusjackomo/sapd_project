@@ -1,80 +1,88 @@
 import DamageStrategy from '../strategies/DamageStrategy.js';
 import { randomInt } from 'node:crypto';
+import {MoveCategories, MoveTypes, MoveEffects} from '../../constants/MoveConstants.js';
+
 
 const damageStrategy = new DamageStrategy();
 
 const sideEffects = {
 
     // BRUCOLI: recupera tutti gli HP
-    FULL_HEAL(attacker, defender) {
+    [MoveEffects.FULL_HEAL](attacker, defender) {
 
-        if (attacker.sideEffectUses >= 1) {
-            throw new Error(
-                'Hai già utilizzato questa mossa'
-            );
-        }
+    if (attacker.sideEffectUses >= 1) {
+        throw new Error(
+            'Hai già utilizzato questa mossa'
+        );
+    }
 
-        const previousHp = attacker.hp;
+    const previousHp = attacker.hp;
 
-        attacker.hp = attacker.maxHp;
-        attacker.sideEffectUses++;
+    attacker.heal(attacker.maxHp);
 
-        return {
-            effect: 'FULL_HEAL',
-            healedHp: attacker.hp - previousHp,
-            remainingHp: attacker.hp,
-            remainingUses: 1 - attacker.sideEffectUses
-        };
-    },
+    attacker.sideEffectUses++;
+
+    return {
+        effect: MoveEffects.FULL_HEAL,
+        healedHp: attacker.hp - previousHp,
+        remainingHp: attacker.hp,
+        remainingUses: 1 - attacker.sideEffectUses
+    };
+},
 
     // MENSA: recupera metà degli HP massimi
-    HALF_HEAL(attacker, defender) {
+    [MoveEffects.HALF_HEAL](attacker, defender) {
 
-        if (attacker.sideEffectUses >= 2) {
-            throw new Error(
-                'Hai esaurito gli utilizzi di questa mossa'
-            );
-        }
-
-        const previousHp = attacker.hp;
-
-        const healAmount = Math.floor(attacker.maxHp / 2);
-
-        attacker.hp = Math.min(
-            attacker.maxHp,
-            attacker.hp + healAmount
+    if (attacker.sideEffectUses >= 2) {
+        throw new Error(
+            'Hai esaurito gli utilizzi di questa mossa'
         );
-        //Da modificare: metà vita totale, non della rimanente
-        attacker.sideEffectUses++;
+    }
 
-        return {
-            effect: 'HALF_HEAL',
-            healedHp: attacker.hp - previousHp,
-            remainingHp: attacker.hp,
-            remainingUses: 2 - attacker.sideEffectUses
-        };
-    },
+    const previousHp = attacker.hp;
+
+    const healAmount = Math.floor(attacker.maxHp / 2);
+
+    attacker.heal(healAmount);
+
+    attacker.sideEffectUses++;
+
+    return {
+        effect: MoveEffects.HALF_HEAL,
+        healedHp: attacker.hp - previousHp,
+        remainingHp: attacker.hp,
+        remainingUses: 2 - attacker.sideEffectUses
+    };
+},
 
     // CORSO L: blocca la mossa comune avversaria
-    BLOCK_COMMON_MOVE(attacker, defender) {
+    [MoveEffects.BLOCK_COMMON_MOVE](attacker, defender) {
 
-        defender.commonMoveBlockedTurns = 1;
+    defender.commonMoveBlockedTurns = 1;
 
-        return {
-            effect: 'BLOCK_COMMON_MOVE',
-            duration: 1
-        };
-    },
+    return {
+        effect: MoveEffects.BLOCK_COMMON_MOVE,
+        duration: 1
+    };
+},
 
     // CREATORI: ruota della fortuna
-    LUCKY_WHEEL(attacker, defender) {
+    [MoveEffects.LUCKY_WHEEL](attacker, defender) {
 
     const personalMove = attacker.moves.find(
-        move => move.categoria === 'Personalizzata'
+        move => move.categoria === MoveCategories.PERSONALIZZATA
     );
 
     if (!personalMove) {
         throw new Error('Mossa personalizzata non trovata');
+    }
+
+    if (
+        personalMove.tipologia !== MoveTypes.DANNO ||
+        !Number.isFinite(personalMove.danno) ||
+        personalMove.danno <= 0
+    ) {
+        throw new Error('La ruota richiede una mossa di danno valida');
     }
 
     const randomValue = randomInt(0, 100);
@@ -83,7 +91,7 @@ const sideEffects = {
     if (randomValue >= 70) {
 
         return {
-            effect: 'LUCKY_WHEEL',
+            effect: MoveEffects.LUCKY_WHEEL,
             success: false,
             multiplier: 0,
             damage: 0,
@@ -104,7 +112,7 @@ const sideEffects = {
     );
 
     return {
-        effect: 'LUCKY_WHEEL',
+        effect: MoveEffects.LUCKY_WHEEL,
         success: true,
         ...result,
         wheelMultiplier: 2

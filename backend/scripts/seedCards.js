@@ -16,17 +16,7 @@ async function seedCards() {
         await mongoose.connect(process.env.MONGODB_URI);
 
         console.log('Connessione al database riuscita');
-
-        const commonMoves = await Move.find({
-    categoria: MoveCategories.COMUNE
-});
-
-console.table(commonMoves.map(move => ({
-    nome: move.nome,
-    tipo: move.tipo,
-    sideEffect: move.sideEffect
-})));
-
+        
         for (const cardData of CardsData) {
 
             // 1. Lettura dei metadati NFT
