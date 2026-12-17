@@ -6424,3 +6424,5641 @@ test('Coerenza delle registrazioni dopo la conclusione', (t) => {
 
 });
 
+
+test('Battaglia in attesa dei depositi non conclusa', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    assert.equal(
+        battle.state,
+        BattleState.WAITING_FOR_DEPOSITS
+    );
+
+    assert.equal(battle.isConcluded(), false);
+
+    assert.equal(
+        manager.isBattleConcluded(battle.id),
+        false
+    );
+
+    console.log(
+        'TEST 101 SUPERATO - Battaglia in attesa non conclusa'
+    );
+
+});
+
+test('Battaglia in fase COIN_TOSS non conclusa', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.confirmDeposit(battle.id, '2');
+
+    assert.equal(battle.state, BattleState.COIN_TOSS);
+
+    assert.equal(battle.isConcluded(), false);
+
+    assert.equal(
+        manager.isBattleConcluded(battle.id),
+        false
+    );
+
+    console.log(
+        'TEST 102 SUPERATO - Battaglia COIN_TOSS non conclusa'
+    );
+
+});
+test('Battaglia in corso non conclusa', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        assert.equal(
+            battle.state,
+            BattleState.IN_PROGRESS
+        );
+
+        assert.equal(battle.isConcluded(), false);
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            true
+        );
+
+        console.log(
+            'TEST 103 SUPERATO - Battaglia in corso non conclusa'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Battaglia sospesa non conclusa', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        assert.equal(battle.state, BattleState.PAUSED);
+
+        assert.equal(battle.isConcluded(), false);
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isPaused(),
+            true
+        );
+
+        assert.equal(
+            session.reconnectionManager.hasActiveTimer('1'),
+            true
+        );
+
+        console.log(
+            'TEST 104 SUPERATO - Battaglia sospesa non conclusa'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Identificazione di una battaglia FINISHED', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        assert.equal(battle.state, BattleState.FINISHED);
+
+        assert.equal(battle.isConcluded(), true);
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            true
+        );
+
+        assert.equal(battle.winnerId, '2');
+
+        assert.equal(battle.loserId, '1');
+
+        assert.equal(manager.hasBattle(battle.id), true);
+
+        assert.equal(manager.isPlayerInBattle('1'), true);
+
+        assert.equal(manager.isPlayerInBattle('2'), true);
+
+        console.log(
+            'TEST 105 SUPERATO - Battaglia FINISHED identificata'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Identificazione di una battaglia SETTLED', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        // Simulazione dello stato dopo il trasferimento NFT.
+        battle.state = BattleState.SETTLED;
+
+        assert.equal(battle.isConcluded(), true);
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            true
+        );
+
+        assert.equal(manager.hasBattle(battle.id), true);
+
+        console.log(
+            'TEST 106 SUPERATO - Battaglia SETTLED identificata'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Identificazione di una battaglia CANCELLED', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    battle.cancel();
+
+    assert.equal(battle.state, BattleState.CANCELLED);
+
+    assert.equal(battle.isConcluded(), true);
+
+    assert.equal(
+        manager.isBattleConcluded(battle.id),
+        true
+    );
+
+    assert.equal(battle.winnerId, null);
+
+    assert.equal(battle.loserId, null);
+
+    assert.equal(battle.getPlayer('1').deposited, true);
+
+    assert.equal(battle.getPlayer('2').deposited, false);
+
+    assert.equal(manager.hasBattle(battle.id), true);
+
+    console.log(
+        'TEST 107 SUPERATO - Battaglia CANCELLED identificata'
+    );
+
+});
+
+test('Verifica conclusione di una battaglia inesistente', () => {
+
+    const manager = new BattleManager();
+
+    assert.throws(
+
+        () => manager.isBattleConcluded(
+            'battle-inesistente'
+        ),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.equal(manager.getBattleCount(), 0);
+
+    assert.equal(manager.getPlayerCount(), 0);
+
+    console.log(
+        'TEST 108 SUPERATO - Battaglia inesistente gestita'
+    );
+
+});
+test('Recupero centralizzato del risultato FINISHED', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        const surrenderResult = manager.surrender(
+            battle.id,
+            '1'
+        );
+
+        const result = manager.getBattleResult(
+            battle.id
+        );
+
+        assert.deepEqual(result, surrenderResult);
+
+        assert.deepEqual(result, battle.getFinalResult());
+
+        assert.equal(result.battleId, battle.id);
+
+        assert.equal(result.state, BattleState.FINISHED);
+
+        assert.equal(
+            result.reason,
+            BattleFinishReasons.SURRENDER
+        );
+
+        assert.equal(result.winner.userId, '2');
+
+        assert.equal(result.loser.userId, '1');
+
+        assert.equal(result.winner.tokenId, '2');
+
+        assert.equal(result.loser.tokenId, '1');
+
+        console.log(
+            'TEST 109 SUPERATO - Recupero risultato FINISHED'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Recupero centralizzato del risultato SETTLED', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        const originalResult = manager.surrender(
+            battle.id,
+            '1'
+        );
+
+        // Simulazione esclusivamente per il test.
+        battle.state = BattleState.SETTLED;
+
+        const result = manager.getBattleResult(
+            battle.id
+        );
+
+        assert.equal(result.state, BattleState.SETTLED);
+
+        assert.deepEqual(
+            result,
+            {
+                ...originalResult,
+                state: BattleState.SETTLED
+            }
+        );
+
+        assert.equal(result.winner.userId, '2');
+
+        assert.equal(result.loser.userId, '1');
+
+        assert.equal(manager.hasBattle(battle.id), true);
+
+        console.log(
+            'TEST 111 SUPERATO - Recupero risultato SETTLED'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Recupero centralizzato del risultato CANCELLED', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    const cancellationResult = battle.cancel();
+
+    const result = manager.getBattleResult(
+        battle.id
+    );
+
+    assert.deepEqual(result, cancellationResult);
+
+    assert.equal(result.state, BattleState.CANCELLED);
+
+    assert.equal(
+        result.reason,
+        BattleCancelReasons.DEPOSIT_CANCELLED
+    );
+
+    assert.equal(result.winner, null);
+
+    assert.equal(result.loser, null);
+
+    assert.equal(result.totalTurns, 0);
+
+    assert.equal(result.players.length, 2);
+
+    const player1 = result.players.find(
+        player => player.userId === '1'
+    );
+
+    const player2 = result.players.find(
+        player => player.userId === '2'
+    );
+
+    assert.equal(player1.deposited, true);
+
+    assert.equal(player2.deposited, false);
+
+    assert.equal(player1.tokenId, '1');
+
+    assert.equal(player1.walletAddress, 'wallet1');
+
+    console.log(
+        'TEST 112 SUPERATO - Recupero risultato annullamento'
+    );
+
+});
+
+test('Recupero risultato dopo doppia disconnessione', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        manager.disconnectPlayer(battle.id, '2');
+
+        t.mock.timers.tick(
+            BattleConfig.RECONNECTION_DURATION_MS
+        );
+
+        const result = manager.getBattleResult(
+            battle.id
+        );
+
+        assert.equal(result.state, BattleState.CANCELLED);
+
+        assert.equal(
+            result.reason,
+            BattleCancelReasons.DOUBLE_DISCONNECTION
+        );
+
+        assert.equal(result.winner, null);
+
+        assert.equal(result.loser, null);
+
+        assert.equal(result.players.length, 2);
+
+        for (const player of result.players) {
+
+            assert.equal(player.deposited, true);
+
+        }
+
+        assert.equal(
+            session.reconnectionManager.timers.size,
+            0
+        );
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        console.log(
+            'TEST 113 SUPERATO - Risultato doppia disconnessione'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Recupero risultato prima dell’avvio impedito', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    assert.equal(
+        battle.state,
+        BattleState.WAITING_FOR_DEPOSITS
+    );
+
+    assert.throws(
+
+        () => manager.getBattleResult(battle.id),
+
+        /La battaglia non è ancora conclusa/
+
+    );
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.confirmDeposit(battle.id, '2');
+
+    assert.equal(battle.state, BattleState.COIN_TOSS);
+
+    assert.throws(
+
+        () => manager.getBattleResult(battle.id),
+
+        /La battaglia non è ancora conclusa/
+
+    );
+
+    assert.equal(battle.winnerId, null);
+
+    assert.equal(battle.loserId, null);
+
+    assert.equal(battle.turnNumber, 0);
+
+    console.log(
+        'TEST 114 SUPERATO - Recupero prima dell’avvio impedito'
+    );
+
+});
+
+test('Recupero risultato durante il combattimento impedito', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        executeCurrentPlayerAttack(manager, session);
+
+        const originalDeadline =
+            session.turnManager.deadline;
+
+        assert.throws(
+
+            () => manager.getBattleResult(battle.id),
+
+            /La battaglia non è ancora conclusa/
+
+        );
+
+        assert.equal(battle.state, BattleState.IN_PROGRESS);
+
+        assert.equal(battle.turnNumber, 2);
+
+        assert.equal(battle.winnerId, null);
+
+        assert.equal(
+            session.turnManager.deadline,
+            originalDeadline
+        );
+
+        assert.equal(session.turnManager.isRunning(), true);
+
+        console.log(
+            'TEST 115 SUPERATO - Recupero durante il combattimento impedito'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Recupero risultato durante una sospensione impedito', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        const originalDeadline =
+            session.reconnectionManager.getDeadline('1');
+
+        const originalRemainingTime =
+            session.getRemainingTime();
+
+        assert.throws(
+
+            () => manager.getBattleResult(battle.id),
+
+            /La battaglia non è ancora conclusa/
+
+        );
+
+        assert.equal(battle.state, BattleState.PAUSED);
+
+        assert.equal(session.turnManager.isPaused(), true);
+
+        assert.equal(
+            session.getRemainingTime(),
+            originalRemainingTime
+        );
+
+        assert.equal(
+            session.reconnectionManager.getDeadline('1'),
+            originalDeadline
+        );
+
+        assert.equal(battle.winnerId, null);
+
+        console.log(
+            'TEST 116 SUPERATO - Recupero durante la sospensione impedito'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Recupero ripetuto del risultato finale', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        const firstResult = manager.getBattleResult(
+            battle.id
+        );
+
+        t.mock.timers.tick(10000);
+
+        const secondResult = manager.getBattleResult(
+            battle.id
+        );
+
+        const thirdResult = manager.getBattleResult(
+            battle.id
+        );
+
+        assert.deepEqual(firstResult, secondResult);
+
+        assert.deepEqual(secondResult, thirdResult);
+
+        assert.equal(battle.state, BattleState.FINISHED);
+
+        assert.equal(battle.winnerId, '2');
+
+        assert.equal(battle.loserId, '1');
+
+        assert.equal(session.turnManager.isRunning(), false);
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        console.log(
+            'TEST 117 SUPERATO - Recupero ripetuto senza modifiche'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Isolamento del recupero dei risultati', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const sessionA = createStartedBattle(manager, '1', '2');
+
+    const sessionB = createStartedBattle(manager, '3', '4');
+
+    const battleA = sessionA.battle;
+
+    const battleB = sessionB.battle;
+
+    try {
+
+        manager.surrender(battleA.id, '1');
+
+        assert.throws(
+
+            () => manager.getBattleResult(
+                'battle-inesistente'
+            ),
+
+            /Battaglia non trovata/
+
+        );
+
+        assert.throws(
+
+            () => manager.getBattleResult(battleB.id),
+
+            /La battaglia non è ancora conclusa/
+
+        );
+
+        const resultA = manager.getBattleResult(
+            battleA.id
+        );
+
+        assert.equal(resultA.winner.userId, '2');
+
+        manager.surrender(battleB.id, '4');
+
+        const resultB = manager.getBattleResult(
+            battleB.id
+        );
+
+        assert.equal(resultB.winner.userId, '3');
+
+        assert.equal(resultA.battleId, battleA.id);
+
+        assert.equal(resultB.battleId, battleB.id);
+
+        assert.notEqual(resultA.battleId, resultB.battleId);
+
+        assert.deepEqual(
+            manager.getBattleResult(battleA.id),
+            resultA
+        );
+
+        assert.equal(manager.getBattleCount(), 2);
+
+        assert.equal(manager.getPlayerCount(), 4);
+
+        console.log(
+            'TEST 118 SUPERATO - Isolamento dei risultati'
+        );
+
+    } finally {
+
+        sessionA.stop();
+
+        sessionB.stop();
+
+    }
+
+});
+
+test('Annullamento centralizzato senza depositi', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    const result = manager.cancelBattle(battle.id);
+
+    assert.equal(result.battleId, battle.id);
+
+    assert.equal(result.state, BattleState.CANCELLED);
+
+    assert.equal(
+        result.reason,
+        BattleCancelReasons.DEPOSIT_CANCELLED
+    );
+
+    assert.equal(battle.state, BattleState.CANCELLED);
+
+    assert.equal(result.winner, null);
+
+    assert.equal(result.loser, null);
+
+    assert.equal(result.totalTurns, 0);
+
+    assert.equal(result.players.length, 2);
+
+    for (const player of result.players) {
+
+        assert.equal(player.deposited, false);
+
+    }
+
+    assert.equal(battle.currentPlayerId, null);
+
+    assert.equal(battle.finishedAt instanceof Date, true);
+
+    assert.equal(
+        manager.isBattleConcluded(battle.id),
+        true
+    );
+
+    assert.equal(session.turnManager.isRunning(), false);
+
+    assert.equal(session.turnManager.isPaused(), false);
+
+    assert.equal(
+        session.reconnectionManager.timers.size,
+        0
+    );
+
+    console.log(
+        'TEST 119 SUPERATO - Annullamento senza depositi'
+    );
+
+});
+
+test('Annullamento con deposito del primo giocatore', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    const result = manager.cancelBattle(battle.id);
+
+    const player1 = result.players.find(
+        player => player.userId === '1'
+    );
+
+    const player2 = result.players.find(
+        player => player.userId === '2'
+    );
+
+    assert.equal(battle.state, BattleState.CANCELLED);
+
+    assert.equal(player1.deposited, true);
+
+    assert.equal(player2.deposited, false);
+
+    assert.equal(player1.tokenId, '1');
+
+    assert.equal(player1.walletAddress, 'wallet1');
+
+    assert.equal(
+        battle.getPlayer('1').deposited,
+        true
+    );
+
+    assert.equal(
+        battle.getPlayer('2').deposited,
+        false
+    );
+
+    assert.equal(result.winner, null);
+
+    assert.equal(result.loser, null);
+
+    assert.deepEqual(
+        manager.getBattleResult(battle.id),
+        result
+    );
+
+    console.log(
+        'TEST 120 SUPERATO - Annullamento con primo deposito'
+    );
+
+});
+
+test('Annullamento con deposito del secondo giocatore', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '2');
+
+    const result = manager.cancelBattle(battle.id);
+
+    const player1 = result.players.find(
+        player => player.userId === '1'
+    );
+
+    const player2 = result.players.find(
+        player => player.userId === '2'
+    );
+
+    assert.equal(battle.state, BattleState.CANCELLED);
+
+    assert.equal(player1.deposited, false);
+
+    assert.equal(player2.deposited, true);
+
+    assert.equal(player2.tokenId, '2');
+
+    assert.equal(player2.walletAddress, 'wallet2');
+
+    assert.equal(result.winner, null);
+
+    assert.equal(result.loser, null);
+
+    console.log(
+        'TEST 121 SUPERATO - Annullamento con secondo deposito'
+    );
+
+});
+
+test('Annullamento dopo entrambi i depositi impedito', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.confirmDeposit(battle.id, '2');
+
+    assert.equal(battle.state, BattleState.COIN_TOSS);
+
+    assert.throws(
+
+        () => manager.cancelBattle(battle.id),
+
+        /La battaglia non può essere annullata/
+
+    );
+
+    assert.equal(battle.state, BattleState.COIN_TOSS);
+
+    assert.equal(battle.areBothDeposited(), true);
+
+    assert.equal(battle.finishedAt, null);
+
+    assert.equal(battle.cancelReason, null);
+
+    assert.equal(
+        manager.isBattleConcluded(battle.id),
+        false
+    );
+
+    console.log(
+        'TEST 122 SUPERATO - Annullamento dopo i depositi impedito'
+    );
+
+});
+
+test('Annullamento durante il combattimento impedito', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        t.mock.timers.tick(5000);
+
+        const originalDeadline =
+            session.turnManager.deadline;
+
+        const originalPlayerId =
+            battle.currentPlayerId;
+
+        assert.throws(
+
+            () => manager.cancelBattle(battle.id),
+
+            /La battaglia non può essere annullata/
+
+        );
+
+        assert.equal(battle.state, BattleState.IN_PROGRESS);
+
+        assert.equal(battle.turnNumber, 1);
+
+        assert.equal(
+            battle.currentPlayerId,
+            originalPlayerId
+        );
+
+        assert.equal(session.turnManager.isRunning(), true);
+
+        assert.equal(
+            session.turnManager.deadline,
+            originalDeadline
+        );
+
+        assert.equal(
+            session.getRemainingTime(),
+            BattleConfig.TURN_DURATION_MS - 5000
+        );
+
+        executeCurrentPlayerAttack(manager, session);
+
+        assert.equal(battle.turnNumber, 2);
+
+        console.log(
+            'TEST 123 SUPERATO - Combattimento protetto dall’annullamento'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Annullamento manuale durante una sospensione impedito', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        const originalDeadline =
+            session.reconnectionManager.getDeadline('1');
+
+        const originalRemainingTime =
+            session.getRemainingTime();
+
+        assert.throws(
+
+            () => manager.cancelBattle(battle.id),
+
+            /La battaglia non può essere annullata/
+
+        );
+
+        assert.equal(battle.state, BattleState.PAUSED);
+
+        assert.equal(session.turnManager.isPaused(), true);
+
+        assert.equal(
+            session.getRemainingTime(),
+            originalRemainingTime
+        );
+
+        assert.equal(
+            session.reconnectionManager.getDeadline('1'),
+            originalDeadline
+        );
+
+        assert.equal(
+            session.reconnectionManager.hasActiveTimer('1'),
+            true
+        );
+
+        t.mock.timers.tick(10000);
+
+        const result = manager.reconnectPlayer(
+            battle.id,
+            '1'
+        );
+
+        assert.equal(result.resumed, true);
+
+        assert.equal(battle.state, BattleState.IN_PROGRESS);
+
+        console.log(
+            'TEST 124 SUPERATO - Battaglia sospesa protetta'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Annullamento duplicato della stessa battaglia', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    const originalResult = manager.cancelBattle(
+        battle.id
+    );
+
+    const originalFinishedAt = battle.finishedAt;
+
+    t.mock.timers.tick(10000);
+
+    assert.throws(
+
+        () => manager.cancelBattle(battle.id),
+
+        /La battaglia non può essere annullata/
+
+    );
+
+    assert.equal(battle.state, BattleState.CANCELLED);
+
+    assert.equal(battle.finishedAt, originalFinishedAt);
+
+    assert.deepEqual(
+        manager.getBattleResult(battle.id),
+        originalResult
+    );
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 126 SUPERATO - Annullamento duplicato impedito'
+    );
+
+});
+
+test('Annullamento di una battaglia inesistente', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    assert.throws(
+
+        () => manager.cancelBattle(
+            'battle-inesistente'
+        ),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.equal(
+        session.battle.state,
+        BattleState.WAITING_FOR_DEPOSITS
+    );
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 127 SUPERATO - Battaglia inesistente gestita'
+    );
+
+});
+
+test('Isolamento dell’annullamento tra battaglie', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const sessionA = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const sessionB = createStartedBattle(
+        manager,
+        '3',
+        '4'
+    );
+
+    const battleA = sessionA.battle;
+
+    const battleB = sessionB.battle;
+
+    try {
+
+        manager.confirmDeposit(battleA.id, '1');
+
+        t.mock.timers.tick(5000);
+
+        const originalDeadlineB =
+            sessionB.turnManager.deadline;
+
+        manager.cancelBattle(battleA.id);
+
+        assert.equal(battleA.state, BattleState.CANCELLED);
+
+        assert.equal(battleB.state, BattleState.IN_PROGRESS);
+
+        assert.equal(sessionB.turnManager.isRunning(), true);
+
+        assert.equal(
+            sessionB.turnManager.deadline,
+            originalDeadlineB
+        );
+
+        assert.equal(
+            sessionB.getRemainingTime(),
+            BattleConfig.TURN_DURATION_MS - 5000
+        );
+
+        assert.equal(
+            battleA.getPlayer('1').deposited,
+            true
+        );
+
+        assert.equal(manager.getBattleCount(), 2);
+
+        assert.equal(manager.getPlayerCount(), 4);
+
+        assert.equal(
+            manager.getBattleByPlayer('1'),
+            sessionA
+        );
+
+        assert.equal(
+            manager.getBattleByPlayer('2'),
+            sessionA
+        );
+
+        assert.equal(
+            manager.getBattleByPlayer('3'),
+            sessionB
+        );
+
+        assert.equal(
+            manager.getBattleByPlayer('4'),
+            sessionB
+        );
+
+        assert.throws(
+
+            () => manager.createBattle(
+                createPlayer('1'),
+                createPlayer('5')
+            ),
+
+            /Il giocatore è già impegnato in una battaglia/
+
+        );
+
+        assert.equal(
+            manager.isPlayerInBattle('5'),
+            false
+        );
+
+        executeCurrentPlayerAttack(manager, sessionB);
+
+        assert.equal(battleB.turnNumber, 2);
+
+        console.log(
+            'TEST 128 SUPERATO - Isolamento dell’annullamento'
+        );
+
+    } finally {
+        sessionA.stop();
+        sessionB.stop();
+    }
+
+});
+
+test('Inizializzazione della data di settlement', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    assert.equal(battle.settledAt, null);
+
+    assert.equal(battle.finishedAt, null);
+
+    assert.equal(
+        battle.state,
+        BattleState.WAITING_FOR_DEPOSITS
+    );
+
+    console.log(
+        'TEST 129 SUPERATO - Inizializzazione settledAt'
+    );
+
+});
+
+test('Conferma delle operazioni finali della battaglia', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        assert.equal(battle.state, BattleState.FINISHED);
+
+        assert.equal(battle.settledAt, null);
+
+        t.mock.timers.tick(5000);
+
+        const result = manager.confirmSettlement(
+            battle.id
+        );
+
+        assert.equal(battle.state, BattleState.SETTLED);
+
+        assert.equal(result.state, BattleState.SETTLED);
+
+        assert.equal(result.battleId, battle.id);
+
+        assert.equal(result.winner.userId, '2');
+
+        assert.equal(result.loser.userId, '1');
+
+        assert.equal(battle.settledAt instanceof Date, true);
+
+        assert.equal(battle.settledAt.getTime(), 5000);
+
+        assert.deepEqual(
+            result.settledAt,
+            battle.settledAt
+        );
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            true
+        );
+
+        console.log(
+            'TEST 130 SUPERATO - Transizione FINISHED SETTLED'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+test('Conservazione del risultato dopo il settlement', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        for (let i = 0; i < 9; i++) {
+
+            executeCurrentPlayerAttack(manager, session);
+
+        }
+
+        const originalResult = manager.getBattleResult(
+            battle.id
+        );
+
+        assert.equal(
+            originalResult.reason,
+            BattleFinishReasons.KNOCKOUT
+        );
+
+        assert.equal(originalResult.settledAt, null);
+
+        t.mock.timers.tick(10000);
+
+        const settledResult = manager.confirmSettlement(
+            battle.id
+        );
+
+        assert.deepEqual(
+
+            settledResult,
+
+            {
+                ...originalResult,
+                state: BattleState.SETTLED,
+                settledAt: new Date(10000)
+            }
+
+        );
+
+        assert.equal(settledResult.winner.card.hp, 20);
+
+        assert.equal(settledResult.loser.card.hp, 0);
+
+        assert.equal(settledResult.totalTurns, 9);
+
+        assert.deepEqual(
+            manager.getBattleResult(battle.id),
+            settledResult
+        );
+
+        console.log(
+            'TEST 131 SUPERATO - Risultato originale conservato'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+test('Distinzione tra conclusione e settlement', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        t.mock.timers.tick(10000);
+
+        manager.surrender(battle.id, '1');
+
+        assert.equal(battle.finishedAt.getTime(), 10000);
+
+        assert.equal(battle.settledAt, null);
+
+        t.mock.timers.tick(15000);
+
+        manager.confirmSettlement(battle.id);
+
+        assert.equal(battle.finishedAt.getTime(), 10000);
+
+        assert.equal(battle.settledAt.getTime(), 25000);
+
+        const elapsedTime =
+
+            battle.settledAt.getTime() -
+
+            battle.finishedAt.getTime();
+
+        assert.equal(elapsedTime, 15000);
+
+        console.log(
+            'TEST 132 SUPERATO - Date di conclusione distinte'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+test('Conferma duplicata del settlement', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        t.mock.timers.tick(5000);
+
+        const firstResult = manager.confirmSettlement(
+            battle.id
+        );
+
+        const originalSettledAt =
+            battle.settledAt.getTime();
+
+        t.mock.timers.tick(20000);
+
+        const secondResult = manager.confirmSettlement(
+            battle.id
+        );
+
+        assert.equal(battle.state, BattleState.SETTLED);
+
+        assert.equal(
+            battle.settledAt.getTime(),
+            originalSettledAt
+        );
+
+        assert.deepEqual(firstResult, secondResult);
+
+        assert.equal(battle.winnerId, '2');
+
+        assert.equal(battle.loserId, '1');
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        console.log(
+            'TEST 133 SUPERATO - Conferma idempotente'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+test('Settlement prima dell’avvio impedito', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    assert.throws(
+
+        () => manager.confirmSettlement(battle.id),
+
+        /Le operazioni finali della battaglia non possono essere confermate/
+
+    );
+
+    assert.equal(
+        battle.state,
+        BattleState.WAITING_FOR_DEPOSITS
+    );
+
+    assert.equal(battle.settledAt, null);
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.confirmDeposit(battle.id, '2');
+
+    assert.equal(battle.state, BattleState.COIN_TOSS);
+
+    assert.throws(
+
+        () => manager.confirmSettlement(battle.id),
+
+        /Le operazioni finali della battaglia non possono essere confermate/
+
+    );
+
+    assert.equal(battle.state, BattleState.COIN_TOSS);
+
+    assert.equal(battle.settledAt, null);
+
+    assert.equal(battle.winnerId, null);
+
+    assert.equal(battle.loserId, null);
+
+    console.log(
+        'TEST 134 SUPERATO - Settlement prematuro impedito'
+    );
+
+});
+test('Settlement durante il combattimento impedito', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        t.mock.timers.tick(5000);
+
+        const originalDeadline =
+            session.turnManager.deadline;
+
+        assert.throws(
+
+            () => manager.confirmSettlement(battle.id),
+
+            /Le operazioni finali della battaglia non possono essere confermate/
+
+        );
+
+        assert.equal(battle.state, BattleState.IN_PROGRESS);
+
+        assert.equal(battle.settledAt, null);
+
+        assert.equal(battle.winnerId, null);
+
+        assert.equal(session.turnManager.isRunning(), true);
+
+        assert.equal(
+            session.turnManager.deadline,
+            originalDeadline
+        );
+
+        assert.equal(
+            session.getRemainingTime(),
+            BattleConfig.TURN_DURATION_MS - 5000
+        );
+
+        executeCurrentPlayerAttack(manager, session);
+
+        assert.equal(battle.turnNumber, 2);
+
+        console.log(
+            'TEST 135 SUPERATO - Combattimento protetto dal settlement'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+test('Settlement durante una sospensione impedito', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        const originalDeadline =
+            session.reconnectionManager.getDeadline('1');
+
+        assert.throws(
+
+            () => manager.confirmSettlement(battle.id),
+
+            /Le operazioni finali della battaglia non possono essere confermate/
+
+        );
+
+        assert.equal(battle.state, BattleState.PAUSED);
+
+        assert.equal(battle.settledAt, null);
+
+        assert.equal(session.turnManager.isPaused(), true);
+
+        assert.equal(
+            session.reconnectionManager.getDeadline('1'),
+            originalDeadline
+        );
+
+        t.mock.timers.tick(10000);
+
+        const result = manager.reconnectPlayer(
+            battle.id,
+            '1'
+        );
+
+        assert.equal(result.resumed, true);
+
+        assert.equal(battle.state, BattleState.IN_PROGRESS);
+
+        console.log(
+            'TEST 136 SUPERATO - Battaglia sospesa protetta'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+test('Settlement di una battaglia annullata impedito', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    const originalResult = manager.cancelBattle(
+        battle.id
+    );
+
+    assert.throws(
+
+        () => manager.confirmSettlement(battle.id),
+
+        /Le operazioni finali della battaglia non possono essere confermate/
+
+    );
+
+    assert.equal(battle.state, BattleState.CANCELLED);
+
+    assert.equal(battle.settledAt, null);
+
+    assert.equal(battle.winnerId, null);
+
+    assert.equal(battle.loserId, null);
+
+    assert.equal(
+        battle.getPlayer('1').deposited,
+        true
+    );
+
+    assert.deepEqual(
+        manager.getBattleResult(battle.id),
+        originalResult
+    );
+
+    console.log(
+        'TEST 137 SUPERATO - Annullamento protetto dal settlement'
+    );
+
+}); 
+test('Isolamento del settlement tra battaglie', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const sessionA = createStartedBattle(manager, '1', '2');
+
+    const sessionB = createStartedBattle(manager, '3', '4');
+
+    const battleA = sessionA.battle;
+
+    const battleB = sessionB.battle;
+
+    try {
+
+        manager.surrender(battleA.id, '1');
+
+        assert.throws(
+
+            () => manager.confirmSettlement(
+                'battle-inesistente'
+            ),
+
+            /Battaglia non trovata/
+
+        );
+
+        t.mock.timers.tick(5000);
+
+        const originalDeadlineB =
+            sessionB.turnManager.deadline;
+
+        const result = manager.confirmSettlement(
+            battleA.id
+        );
+
+        assert.equal(result.state, BattleState.SETTLED);
+
+        assert.equal(battleA.state, BattleState.SETTLED);
+
+        assert.equal(battleB.state, BattleState.IN_PROGRESS);
+
+        assert.equal(battleB.settledAt, null);
+
+        assert.equal(sessionA.turnManager.isRunning(), false);
+
+        assert.equal(sessionA.turnManager.isPaused(), false);
+
+        assert.equal(
+            sessionA.reconnectionManager.timers.size,
+            0
+        );
+
+        assert.equal(sessionB.turnManager.isRunning(), true);
+
+        assert.equal(
+            sessionB.turnManager.deadline,
+            originalDeadlineB
+        );
+
+        assert.equal(manager.getBattleCount(), 2);
+
+        assert.equal(manager.getPlayerCount(), 4);
+
+        assert.equal(
+            manager.getBattleByPlayer('1'),
+            sessionA
+        );
+
+        assert.equal(
+            manager.getBattleByPlayer('3'),
+            sessionB
+        );
+
+        executeCurrentPlayerAttack(manager, sessionB);
+
+        assert.equal(battleB.turnNumber, 2);
+
+        console.log(
+            'TEST 138 SUPERATO - Isolamento del settlement'
+        );
+
+    } finally {
+
+        sessionA.stop();
+
+        sessionB.stop();
+
+    }
+
+});
+
+test('Inizializzazione delle proprietà di restituzione', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    assert.equal(battle.refundedAt, null);
+
+    assert.equal(battle.getPlayer('1').refunded, false);
+
+    assert.equal(battle.getPlayer('2').refunded, false);
+
+    assert.equal(
+        manager.areRefundsCompleted(battle.id),
+        false
+    );
+
+    console.log(
+        'TEST 139 SUPERATO - Inizializzazione restituzioni'
+    );
+
+});
+
+test('Annullamento senza restituzioni necessarie', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    const result = manager.cancelBattle(battle.id);
+
+    assert.equal(result.state, BattleState.CANCELLED);
+
+    assert.equal(result.pendingRefunds, 0);
+
+    assert.equal(result.refundsCompleted, true);
+
+    assert.equal(result.refundedAt, null);
+
+    assert.equal(
+        manager.areRefundsCompleted(battle.id),
+        true
+    );
+
+    assert.deepEqual(battle.getPendingRefunds(), []);
+
+    console.log(
+        'TEST 140 SUPERATO - Nessuna restituzione necessaria'
+    );
+
+});
+
+test('Restituzione di un singolo NFT depositato', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    const cancellationResult = manager.cancelBattle(
+        battle.id
+    );
+
+    assert.equal(cancellationResult.pendingRefunds, 1);
+
+    assert.equal(
+        cancellationResult.refundsCompleted,
+        false
+    );
+
+    t.mock.timers.tick(5000);
+
+    const result = manager.confirmRefund(
+        battle.id,
+        '1'
+    );
+
+    assert.equal(result.state, BattleState.CANCELLED);
+
+    assert.equal(result.pendingRefunds, 0);
+
+    assert.equal(result.refundsCompleted, true);
+
+    assert.equal(result.refundedAt.getTime(), 5000);
+
+    assert.equal(battle.getPlayer('1').deposited, true);
+
+    assert.equal(battle.getPlayer('1').refunded, true);
+
+    assert.equal(battle.getPlayer('2').refunded, false);
+
+    assert.equal(result.winner, null);
+
+    assert.equal(result.loser, null);
+
+    assert.equal(result.finishedAt.getTime(), 0);
+
+    assert.equal(
+        manager.areRefundsCompleted(battle.id),
+        true
+    );
+
+    console.log(
+        'TEST 141 SUPERATO - Restituzione singolo NFT'
+    );
+
+});
+
+test('Restituzione parziale dopo doppia disconnessione', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        manager.disconnectPlayer(battle.id, '2');
+
+        t.mock.timers.tick(
+            BattleConfig.RECONNECTION_DURATION_MS
+        );
+
+        assert.equal(battle.state, BattleState.CANCELLED);
+
+        assert.equal(battle.getPendingRefunds().length, 2);
+
+        t.mock.timers.tick(5000);
+
+        const result = manager.confirmRefund(
+            battle.id,
+            '1'
+        );
+
+        assert.equal(result.pendingRefunds, 1);
+
+        assert.equal(result.refundsCompleted, false);
+
+        assert.equal(result.refundedAt, null);
+
+        assert.equal(battle.getPlayer('1').refunded, true);
+
+        assert.equal(battle.getPlayer('2').refunded, false);
+
+        assert.equal(
+            battle.getPendingRefunds()[0].userId,
+            '2'
+        );
+
+        assert.equal(
+            manager.areRefundsCompleted(battle.id),
+            false
+        );
+
+        console.log(
+            'TEST 142 SUPERATO - Restituzione parziale'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Restituzione completa dopo doppia disconnessione', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(manager, '1', '2');
+
+    const battle = session.battle;
+
+    try {
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        manager.disconnectPlayer(battle.id, '2');
+
+        t.mock.timers.tick(
+            BattleConfig.RECONNECTION_DURATION_MS
+        );
+
+        const originalResult = manager.getBattleResult(
+            battle.id
+        );
+
+        assert.equal(originalResult.pendingRefunds, 2);
+
+        t.mock.timers.tick(5000);
+
+        manager.confirmRefund(battle.id, '2');
+
+        assert.equal(battle.refundedAt, null);
+
+        t.mock.timers.tick(10000);
+
+        const result = manager.confirmRefund(
+            battle.id,
+            '1'
+        );
+
+        assert.equal(result.state, BattleState.CANCELLED);
+
+        assert.equal(
+            result.reason,
+            BattleCancelReasons.DOUBLE_DISCONNECTION
+        );
+
+        assert.equal(result.pendingRefunds, 0);
+
+        assert.equal(result.refundsCompleted, true);
+
+        assert.equal(
+            result.refundedAt.getTime(),
+            BattleConfig.RECONNECTION_DURATION_MS + 15000
+        );
+
+        assert.equal(battle.getPlayer('1').refunded, true);
+
+        assert.equal(battle.getPlayer('2').refunded, true);
+
+        assert.equal(battle.getPlayer('1').deposited, true);
+
+        assert.equal(battle.getPlayer('2').deposited, true);
+
+        assert.deepEqual(
+            result.finishedAt,
+            originalResult.finishedAt
+        );
+
+        assert.equal(result.totalTurns, originalResult.totalTurns);
+
+        assert.equal(result.winner, null);
+
+        assert.equal(result.loser, null);
+
+        assert.deepEqual(
+            manager.getBattleResult(battle.id),
+            result
+        );
+
+        console.log(
+            'TEST 143 SUPERATO - Restituzione completa'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Conferma duplicata della restituzione', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.cancelBattle(battle.id);
+
+    t.mock.timers.tick(5000);
+
+    const firstResult = manager.confirmRefund(
+        battle.id,
+        '1'
+    );
+
+    t.mock.timers.tick(20000);
+
+    const secondResult = manager.confirmRefund(
+        battle.id,
+        '1'
+    );
+
+    assert.deepEqual(firstResult, secondResult);
+
+    assert.equal(battle.refundedAt.getTime(), 5000);
+
+    assert.equal(battle.getPlayer('1').refunded, true);
+
+    assert.equal(secondResult.pendingRefunds, 0);
+
+    assert.equal(secondResult.refundsCompleted, true);
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 144 SUPERATO - Restituzione idempotente'
+    );
+
+});
+
+test('Restituzione di un NFT non depositato impedita', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.cancelBattle(battle.id);
+
+    const originalResult = manager.getBattleResult(
+        battle.id
+    );
+
+    assert.throws(
+
+        () => manager.confirmRefund(battle.id, '2'),
+
+        /Il giocatore non ha depositato alcun NFT/
+
+    );
+
+    assert.equal(battle.getPlayer('2').refunded, false);
+
+    assert.equal(battle.getPendingRefunds().length, 1);
+
+    assert.equal(battle.refundedAt, null);
+
+    assert.deepEqual(
+        manager.getBattleResult(battle.id),
+        originalResult
+    );
+
+    console.log(
+        'TEST 145 SUPERATO - Restituzione senza deposito impedita'
+    );
+
+});
+
+test('Restituzione in stati non validi impedita', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    const verifyRefundRejected = () => {
+
+        assert.throws(
+
+            () => manager.confirmRefund(battle.id, '1'),
+
+            /La restituzione degli NFT non può essere confermata/
+
+        );
+
+        assert.equal(battle.refundedAt, null);
+
+        assert.equal(battle.getPlayer('1').refunded, false);
+
+        assert.equal(
+            manager.areRefundsCompleted(battle.id),
+            false
+        );
+
+    };
+
+    try {
+
+        // WAITING_FOR_DEPOSITS
+
+        verifyRefundRejected();
+
+        manager.confirmDeposit(battle.id, '1');
+
+        manager.confirmDeposit(battle.id, '2');
+
+        // COIN_TOSS
+
+        assert.equal(battle.state, BattleState.COIN_TOSS);
+
+        verifyRefundRejected();
+
+        manager.startBattle(battle.id);
+
+        // IN_PROGRESS
+
+        assert.equal(battle.state, BattleState.IN_PROGRESS);
+
+        verifyRefundRejected();
+
+        assert.equal(session.turnManager.isRunning(), true);
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        // PAUSED
+
+        assert.equal(battle.state, BattleState.PAUSED);
+
+        verifyRefundRejected();
+
+        assert.equal(session.turnManager.isPaused(), true);
+
+        manager.reconnectPlayer(battle.id, '1');
+
+        manager.surrender(battle.id, '1');
+
+        // FINISHED
+
+        assert.equal(battle.state, BattleState.FINISHED);
+
+        verifyRefundRejected();
+
+        manager.confirmSettlement(battle.id);
+
+        // SETTLED
+
+        assert.equal(battle.state, BattleState.SETTLED);
+
+        verifyRefundRejected();
+
+        console.log(
+            'TEST 146 SUPERATO - Stati non validi protetti'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Restituzione con identificativi non validi', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.cancelBattle(battle.id);
+
+    const originalResult = manager.getBattleResult(
+        battle.id
+    );
+
+    assert.throws(
+
+        () => manager.confirmRefund(battle.id, '99'),
+
+        /Giocatore non presente nella battaglia/
+
+    );
+
+    assert.throws(
+
+        () => manager.confirmRefund('battle-inesistente', '1'),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.throws(
+
+        () => manager.areRefundsCompleted('battle-inesistente'),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.deepEqual(
+        manager.getBattleResult(battle.id),
+        originalResult
+    );
+
+    assert.equal(battle.getPendingRefunds().length, 1);
+
+    assert.equal(battle.getPlayer('1').refunded, false);
+
+    console.log(
+        'TEST 147 SUPERATO - Identificativi non validi'
+    );
+
+});
+
+test('Isolamento delle restituzioni tra battaglie', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const sessionA = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const sessionB = createStartedBattle(
+        manager,
+        '3',
+        '4'
+    );
+
+    const battleA = sessionA.battle;
+
+    const battleB = sessionB.battle;
+
+    try {
+
+        manager.confirmDeposit(battleA.id, '1');
+
+        manager.cancelBattle(battleA.id);
+
+        t.mock.timers.tick(5000);
+
+        const originalDeadlineB =
+            sessionB.turnManager.deadline;
+
+        const result = manager.confirmRefund(
+            battleA.id,
+            '1'
+        );
+
+        assert.equal(result.refundsCompleted, true);
+
+        assert.equal(battleA.state, BattleState.CANCELLED);
+
+        assert.equal(battleB.state, BattleState.IN_PROGRESS);
+
+        assert.equal(battleB.refundedAt, null);
+
+        assert.equal(battleB.getPlayer('3').refunded, false);
+
+        assert.equal(battleB.getPlayer('4').refunded, false);
+
+        assert.equal(sessionA.turnManager.isRunning(), false);
+
+        assert.equal(sessionA.turnManager.isPaused(), false);
+
+        assert.equal(
+            sessionA.reconnectionManager.timers.size,
+            0
+        );
+
+        assert.equal(sessionB.turnManager.isRunning(), true);
+
+        assert.equal(
+            sessionB.turnManager.deadline,
+            originalDeadlineB
+        );
+
+        assert.equal(manager.getBattleCount(), 2);
+
+        assert.equal(manager.getPlayerCount(), 4);
+
+        assert.equal(
+            manager.getBattleByPlayer('1'),
+            sessionA
+        );
+
+        assert.equal(
+            manager.getBattleByPlayer('3'),
+            sessionB
+        );
+
+        executeCurrentPlayerAttack(manager, sessionB);
+
+        assert.equal(battleB.turnNumber, 2);
+
+        console.log(
+            'TEST 148 SUPERATO - Isolamento restituzioni'
+        );
+
+    } finally {
+
+        sessionA.stop();
+
+        sessionB.stop();
+
+    }
+
+});
+
+test('Battaglia in attesa dei depositi non rimovibile', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    assert.equal(
+        battle.state,
+        BattleState.WAITING_FOR_DEPOSITS
+    );
+
+    assert.equal(battle.canBeRemoved(), false);
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        false
+    );
+
+    manager.confirmDeposit(battle.id, '1');
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        false
+    );
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 149 SUPERATO - Attesa depositi non rimovibile'
+    );
+
+});
+
+test('Battaglia in fase COIN_TOSS non rimovibile', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.confirmDeposit(battle.id, '2');
+
+    assert.equal(battle.state, BattleState.COIN_TOSS);
+
+    assert.equal(battle.canBeRemoved(), false);
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        false
+    );
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 150 SUPERATO - COIN_TOSS non rimovibile'
+    );
+
+});
+
+test('Battaglia in corso non rimovibile', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        t.mock.timers.tick(5000);
+
+        const originalDeadline =
+            session.turnManager.deadline;
+
+        const originalRemainingTime =
+            session.getRemainingTime();
+
+        assert.equal(
+            battle.state,
+            BattleState.IN_PROGRESS
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            true
+        );
+
+        assert.equal(
+            session.turnManager.deadline,
+            originalDeadline
+        );
+
+        assert.equal(
+            session.getRemainingTime(),
+            originalRemainingTime
+        );
+
+        executeCurrentPlayerAttack(manager, session);
+
+        assert.equal(battle.turnNumber, 2);
+
+        console.log(
+            'TEST 151 SUPERATO - Battaglia in corso protetta'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Battaglia sospesa non rimovibile', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        t.mock.timers.tick(5000);
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        const originalRemainingTime =
+            session.getRemainingTime();
+
+        const originalReconnectionDeadline =
+            session.reconnectionManager.getDeadline('1');
+
+        assert.equal(battle.state, BattleState.PAUSED);
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isPaused(),
+            true
+        );
+
+        assert.equal(
+            session.getRemainingTime(),
+            originalRemainingTime
+        );
+
+        assert.equal(
+            session.reconnectionManager.getDeadline('1'),
+            originalReconnectionDeadline
+        );
+
+        t.mock.timers.tick(10000);
+
+        manager.reconnectPlayer(battle.id, '1');
+
+        assert.equal(
+            battle.state,
+            BattleState.IN_PROGRESS
+        );
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            true
+        );
+
+        console.log(
+            'TEST 152 SUPERATO - Battaglia sospesa protetta'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Battaglia FINISHED non ancora rimovibile', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        assert.equal(battle.state, BattleState.FINISHED);
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            true
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        assert.equal(battle.settledAt, null);
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        assert.equal(
+            manager.isPlayerInBattle('1'),
+            true
+        );
+
+        assert.equal(
+            manager.isPlayerInBattle('2'),
+            true
+        );
+
+        console.log(
+            'TEST 153 SUPERATO - FINISHED non rimovibile'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Battaglia SETTLED rimovibile', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        t.mock.timers.tick(5000);
+
+        manager.confirmSettlement(battle.id);
+
+        assert.equal(battle.state, BattleState.SETTLED);
+
+        assert.equal(battle.canBeRemoved(), true);
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            true
+        );
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            true
+        );
+
+        assert.equal(battle.settledAt.getTime(), 5000);
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        console.log(
+            'TEST 154 SUPERATO - SETTLED rimovibile'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Battaglia annullata senza depositi rimovibile', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        false
+    );
+
+    manager.cancelBattle(battle.id);
+
+    assert.equal(battle.state, BattleState.CANCELLED);
+
+    assert.equal(
+        manager.areRefundsCompleted(battle.id),
+        true
+    );
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        true
+    );
+
+    assert.equal(battle.refundedAt, null);
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 155 SUPERATO - Annullamento senza depositi rimovibile'
+    );
+
+});
+
+test('Rimozione consentita dopo restituzione singolo NFT', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.cancelBattle(battle.id);
+
+    assert.equal(battle.state, BattleState.CANCELLED);
+
+    assert.equal(
+        manager.isBattleConcluded(battle.id),
+        true
+    );
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        false
+    );
+
+    assert.equal(
+        battle.getPendingRefunds().length,
+        1
+    );
+
+    manager.confirmRefund(battle.id, '1');
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        true
+    );
+
+    assert.equal(
+        battle.getPendingRefunds().length,
+        0
+    );
+
+    assert.equal(battle.state, BattleState.CANCELLED);
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 156 SUPERATO - Rimozione dopo singola restituzione'
+    );
+
+});
+
+test('Rimozione consentita soltanto dopo entrambe le restituzioni', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        manager.disconnectPlayer(battle.id, '2');
+
+        t.mock.timers.tick(
+            BattleConfig.RECONNECTION_DURATION_MS
+        );
+
+        assert.equal(battle.state, BattleState.CANCELLED);
+
+        assert.equal(
+            battle.getPendingRefunds().length,
+            2
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        manager.confirmRefund(battle.id, '1');
+
+        assert.equal(
+            battle.getPendingRefunds().length,
+            1
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        manager.confirmRefund(battle.id, '2');
+
+        assert.equal(
+            battle.getPendingRefunds().length,
+            0
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            true
+        );
+
+        assert.equal(battle.state, BattleState.CANCELLED);
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        console.log(
+            'TEST 157 SUPERATO - Rimozione dopo entrambe le restituzioni'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Verifica rimozione di una battaglia inesistente', () => {
+
+    const manager = new BattleManager();
+
+    assert.throws(
+
+        () => manager.canRemoveBattle(
+            'battle-inesistente'
+        ),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.equal(manager.getBattleCount(), 0);
+
+    assert.equal(manager.getPlayerCount(), 0);
+
+    console.log(
+        'TEST 158 SUPERATO - Battaglia inesistente gestita'
+    );
+
+});
+
+
+test('Verifiche ripetute della rimovibilità senza effetti collaterali', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        manager.confirmSettlement(battle.id);
+
+        const originalResult =
+            manager.getBattleResult(battle.id);
+
+        t.mock.timers.tick(10000);
+
+        for (let i = 0; i < 10; i++) {
+
+            assert.equal(
+                manager.canRemoveBattle(battle.id),
+                true
+            );
+
+        }
+
+        assert.deepEqual(
+            manager.getBattleResult(battle.id),
+            originalResult
+        );
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        assert.equal(
+            manager.getBattle(battle.id),
+            session
+        );
+
+        assert.equal(
+            manager.getBattleByPlayer('1'),
+            session
+        );
+
+        assert.equal(
+            manager.getBattleByPlayer('2'),
+            session
+        );
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isPaused(),
+            false
+        );
+
+        assert.equal(
+            session.reconnectionManager.timers.size,
+            0
+        );
+
+        console.log(
+            'TEST 159 SUPERATO - Verifiche senza effetti collaterali'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Isolamento delle condizioni di rimozione tra battaglie', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const sessionA = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const sessionB = manager.createBattle(
+        createPlayer('3'),
+        createPlayer('4')
+    );
+
+    const sessionC = createStartedBattle(
+        manager,
+        '5',
+        '6'
+    );
+
+    const battleA = sessionA.battle;
+
+    const battleB = sessionB.battle;
+
+    const battleC = sessionC.battle;
+
+    try {
+
+        // Battaglia A: conclusa e settled
+
+        manager.surrender(battleA.id, '1');
+
+        manager.confirmSettlement(battleA.id);
+
+        // Battaglia B: annullata con restituzione pendente
+
+        manager.confirmDeposit(battleB.id, '3');
+
+        manager.cancelBattle(battleB.id);
+
+        // Battaglia C: ancora in corso
+
+        t.mock.timers.tick(5000);
+
+        const originalDeadlineC =
+            sessionC.turnManager.deadline;
+
+        assert.equal(
+            manager.canRemoveBattle(battleA.id),
+            true
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battleB.id),
+            false
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battleC.id),
+            false
+        );
+
+        // Completiamo la restituzione della battaglia B
+
+        manager.confirmRefund(battleB.id, '3');
+
+        assert.equal(
+            manager.canRemoveBattle(battleA.id),
+            true
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battleB.id),
+            true
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battleC.id),
+            false
+        );
+
+        assert.equal(battleA.state, BattleState.SETTLED);
+
+        assert.equal(battleB.state, BattleState.CANCELLED);
+
+        assert.equal(battleC.state, BattleState.IN_PROGRESS);
+
+        assert.equal(
+            sessionC.turnManager.isRunning(),
+            true
+        );
+
+        assert.equal(
+            sessionC.turnManager.deadline,
+            originalDeadlineC
+        );
+
+        assert.equal(manager.getBattleCount(), 3);
+
+        assert.equal(manager.getPlayerCount(), 6);
+
+        executeCurrentPlayerAttack(manager, sessionC);
+
+        assert.equal(battleC.turnNumber, 2);
+
+        console.log(
+            'TEST 160 SUPERATO - Isolamento condizioni di rimozione'
+        );
+
+    } finally {
+
+        sessionA.stop();
+
+        sessionB.stop();
+
+        sessionC.stop();
+
+    }
+
+});
+test('Ciclo di vita completo con vittoria per knockout', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        // Creazione della battaglia
+
+        assert.equal(
+            battle.state,
+            BattleState.WAITING_FOR_DEPOSITS
+        );
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            false
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        // Primo deposito
+
+        manager.confirmDeposit(battle.id, '1');
+
+        assert.equal(
+            battle.state,
+            BattleState.WAITING_FOR_DEPOSITS
+        );
+
+        // Secondo deposito
+
+        manager.confirmDeposit(battle.id, '2');
+
+        assert.equal(
+            battle.state,
+            BattleState.COIN_TOSS
+        );
+
+        // Avvio del combattimento
+
+        manager.startBattle(battle.id);
+
+        assert.equal(
+            battle.state,
+            BattleState.IN_PROGRESS
+        );
+
+        const firstPlayerId = battle.firstPlayerId;
+
+        // Esecuzione degli attacchi
+
+        for (let i = 0; i < 9; i++) {
+
+            executeCurrentPlayerAttack(
+                manager,
+                session
+            );
+
+        }
+
+        // Verifica della conclusione
+
+        assert.equal(
+            battle.state,
+            BattleState.FINISHED
+        );
+
+        const result = manager.getBattleResult(
+            battle.id
+        );
+
+        assert.equal(
+            result.reason,
+            BattleFinishReasons.KNOCKOUT
+        );
+
+        assert.equal(
+            result.winner.userId,
+            firstPlayerId
+        );
+
+        assert.equal(result.winner.card.hp, 20);
+
+        assert.equal(result.loser.card.hp, 0);
+
+        assert.equal(result.totalTurns, 9);
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            true
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            false
+        );
+
+        // Conferma del settlement
+
+        t.mock.timers.tick(5000);
+
+        const settledResult =
+            manager.confirmSettlement(battle.id);
+
+        assert.deepEqual(settledResult, {
+
+            ...result,
+
+            state: BattleState.SETTLED,
+
+            settledAt: new Date(5000)
+
+        });
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            true
+        );
+
+        // La sessione è ancora registrata
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        console.log(
+            'TEST 161 SUPERATO - Ciclo completo knockout'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Ciclo di vita completo con vittoria per resa', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        executeCurrentPlayerAttack(manager, session);
+
+        const originalHp1 =
+            battle.getPlayer('1').card.hp;
+
+        const originalHp2 =
+            battle.getPlayer('2').card.hp;
+
+        t.mock.timers.tick(5000);
+
+        const result = manager.surrender(
+            battle.id,
+            '1'
+        );
+
+        assert.equal(
+            result.state,
+            BattleState.FINISHED
+        );
+
+        assert.equal(
+            result.reason,
+            BattleFinishReasons.SURRENDER
+        );
+
+        assert.equal(result.winner.userId, '2');
+
+        assert.equal(result.loser.userId, '1');
+
+        assert.equal(
+            result.winner.card.hp,
+            originalHp2
+        );
+
+        assert.equal(
+            result.loser.card.hp,
+            originalHp1
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            false
+        );
+
+        t.mock.timers.tick(10000);
+
+        const settledResult =
+            manager.confirmSettlement(battle.id);
+
+        assert.equal(
+            settledResult.state,
+            BattleState.SETTLED
+        );
+
+        assert.equal(
+            settledResult.finishedAt.getTime(),
+            5000
+        );
+
+        assert.equal(
+            settledResult.settledAt.getTime(),
+            15000
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            true
+        );
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        console.log(
+            'TEST 162 SUPERATO - Ciclo completo resa'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Ciclo di vita completo con vittoria per timeout', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        const firstPlayer = battle.getCurrentPlayer();
+
+        const opponent = battle.getOpponent(
+            firstPlayer.userId
+        );
+
+        const requiredTimeouts =
+            BattleConfig.MAX_CONSECUTIVE_TIMEOUTS * 2 - 1;
+
+        for (let i = 0; i < requiredTimeouts; i++) {
+
+            t.mock.timers.tick(
+                BattleConfig.TURN_DURATION_MS
+            );
+
+        }
+
+        assert.equal(
+            battle.state,
+            BattleState.FINISHED
+        );
+
+        const result = manager.getBattleResult(
+            battle.id
+        );
+
+        assert.equal(
+            result.reason,
+            BattleFinishReasons.TIMEOUT
+        );
+
+        assert.equal(
+            result.winner.userId,
+            opponent.userId
+        );
+
+        assert.equal(
+            result.loser.userId,
+            firstPlayer.userId
+        );
+
+        assert.equal(
+            firstPlayer.consecutiveTimeouts,
+            BattleConfig.MAX_CONSECUTIVE_TIMEOUTS
+        );
+
+        assert.equal(result.winner.card.hp, 100);
+
+        assert.equal(result.loser.card.hp, 100);
+
+        assert.equal(
+            result.totalTurns,
+            requiredTimeouts
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            false
+        );
+
+        manager.confirmSettlement(battle.id);
+
+        assert.equal(
+            battle.state,
+            BattleState.SETTLED
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            true
+        );
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        console.log(
+            'TEST 163 SUPERATO - Ciclo completo timeout'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Ciclo di vita completo con vittoria per disconnessione', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        t.mock.timers.tick(5000);
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        assert.equal(
+            battle.state,
+            BattleState.PAUSED
+        );
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            false
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isPaused(),
+            true
+        );
+
+        t.mock.timers.tick(
+            BattleConfig.RECONNECTION_DURATION_MS
+        );
+
+        assert.equal(
+            battle.state,
+            BattleState.FINISHED
+        );
+
+        const result = manager.getBattleResult(
+            battle.id
+        );
+
+        assert.equal(
+            result.reason,
+            BattleFinishReasons.DISCONNECTION
+        );
+
+        assert.equal(result.winner.userId, '2');
+
+        assert.equal(result.loser.userId, '1');
+
+        assert.equal(
+            battle.getPlayer('1').reconnectionExpired,
+            true
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isPaused(),
+            false
+        );
+
+        assert.equal(
+            session.reconnectionManager.timers.size,
+            0
+        );
+
+        manager.confirmSettlement(battle.id);
+
+        assert.equal(
+            battle.state,
+            BattleState.SETTLED
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            true
+        );
+
+        console.log(
+            'TEST 164 SUPERATO - Ciclo completo disconnessione'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Ciclo di vita completo con annullamento senza depositi', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    assert.equal(
+        battle.state,
+        BattleState.WAITING_FOR_DEPOSITS
+    );
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        false
+    );
+
+    const result = manager.cancelBattle(battle.id);
+
+    assert.equal(
+        result.state,
+        BattleState.CANCELLED
+    );
+
+    assert.equal(
+        result.reason,
+        BattleCancelReasons.DEPOSIT_CANCELLED
+    );
+
+    assert.equal(result.winner, null);
+
+    assert.equal(result.loser, null);
+
+    assert.equal(result.totalTurns, 0);
+
+    assert.equal(result.pendingRefunds, 0);
+
+    assert.equal(result.refundsCompleted, true);
+
+    assert.equal(result.refundedAt, null);
+
+    assert.equal(
+        manager.isBattleConcluded(battle.id),
+        true
+    );
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        true
+    );
+
+    assert.equal(
+        session.turnManager.isRunning(),
+        false
+    );
+
+    assert.equal(
+        session.reconnectionManager.timers.size,
+        0
+    );
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 165 SUPERATO - Ciclo completo senza depositi'
+    );
+
+});
+
+test('Ciclo di vita completo con annullamento e singola restituzione', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    // Deposito del secondo giocatore
+
+    manager.confirmDeposit(battle.id, '2');
+
+    t.mock.timers.tick(5000);
+
+    // Annullamento
+
+    const cancellationResult =
+        manager.cancelBattle(battle.id);
+
+    assert.equal(
+        cancellationResult.state,
+        BattleState.CANCELLED
+    );
+
+    assert.equal(
+        cancellationResult.pendingRefunds,
+        1
+    );
+
+    assert.equal(
+        cancellationResult.refundsCompleted,
+        false
+    );
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        false
+    );
+
+    assert.equal(
+        battle.getPendingRefunds()[0].userId,
+        '2'
+    );
+
+    // Restituzione
+
+    t.mock.timers.tick(10000);
+
+    const refundResult = manager.confirmRefund(
+        battle.id,
+        '2'
+    );
+
+    assert.equal(
+        refundResult.state,
+        BattleState.CANCELLED
+    );
+
+    assert.equal(refundResult.pendingRefunds, 0);
+
+    assert.equal(refundResult.refundsCompleted, true);
+
+    assert.equal(
+        refundResult.finishedAt.getTime(),
+        5000
+    );
+
+    assert.equal(
+        refundResult.refundedAt.getTime(),
+        15000
+    );
+
+    assert.equal(
+        battle.getPlayer('2').deposited,
+        true
+    );
+
+    assert.equal(
+        battle.getPlayer('2').refunded,
+        true
+    );
+
+    assert.equal(
+        battle.getPlayer('1').refunded,
+        false
+    );
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        true
+    );
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 166 SUPERATO - Ciclo completo singola restituzione'
+    );
+
+});
+
+test('Ciclo di vita completo con doppia disconnessione e restituzioni', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        executeCurrentPlayerAttack(manager, session);
+
+        const originalHp1 =
+            battle.getPlayer('1').card.hp;
+
+        const originalHp2 =
+            battle.getPlayer('2').card.hp;
+
+        // Disconnessione di entrambi
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        manager.disconnectPlayer(battle.id, '2');
+
+        assert.equal(
+            battle.state,
+            BattleState.PAUSED
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        // Scadenza delle riconnessioni
+
+        t.mock.timers.tick(
+            BattleConfig.RECONNECTION_DURATION_MS
+        );
+
+        assert.equal(
+            battle.state,
+            BattleState.CANCELLED
+        );
+
+        const cancellationResult =
+            manager.getBattleResult(battle.id);
+
+        assert.equal(
+            cancellationResult.reason,
+            BattleCancelReasons.DOUBLE_DISCONNECTION
+        );
+
+        assert.equal(cancellationResult.winner, null);
+
+        assert.equal(cancellationResult.loser, null);
+
+        assert.equal(
+            cancellationResult.pendingRefunds,
+            2
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        // Prima restituzione
+
+        t.mock.timers.tick(5000);
+
+        manager.confirmRefund(battle.id, '1');
+
+        assert.equal(
+            battle.getPendingRefunds().length,
+            1
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            false
+        );
+
+        assert.equal(battle.refundedAt, null);
+
+        // Seconda restituzione
+
+        t.mock.timers.tick(10000);
+
+        const result = manager.confirmRefund(
+            battle.id,
+            '2'
+        );
+
+        assert.equal(
+            result.state,
+            BattleState.CANCELLED
+        );
+
+        assert.equal(result.pendingRefunds, 0);
+
+        assert.equal(result.refundsCompleted, true);
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            true
+        );
+
+        assert.equal(
+            battle.getPlayer('1').card.hp,
+            originalHp1
+        );
+
+        assert.equal(
+            battle.getPlayer('2').card.hp,
+            originalHp2
+        );
+
+        assert.equal(
+            result.refundedAt.getTime(),
+            BattleConfig.RECONNECTION_DURATION_MS + 15000
+        );
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            false
+        );
+
+        assert.equal(
+            session.turnManager.isPaused(),
+            false
+        );
+
+        assert.equal(
+            session.reconnectionManager.timers.size,
+            0
+        );
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        console.log(
+            'TEST 167 SUPERATO - Ciclo completo doppia restituzione'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Integrazione di cicli di vita simultanei e indipendenti', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const sessionA = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const sessionB = createStartedBattle(
+        manager,
+        '3',
+        '4'
+    );
+
+    const sessionC = manager.createBattle(
+        createPlayer('5'),
+        createPlayer('6')
+    );
+
+    const sessionD = createStartedBattle(
+        manager,
+        '7',
+        '8'
+    );
+
+    const battleA = sessionA.battle;
+    const battleB = sessionB.battle;
+    const battleC = sessionC.battle;
+    const battleD = sessionD.battle;
+
+    try {
+
+        // Battaglia A: vittoria e settlement
+
+        manager.surrender(battleA.id, '1');
+
+        manager.confirmSettlement(battleA.id);
+
+        // Battaglia B: vittoria senza settlement
+
+        manager.surrender(battleB.id, '3');
+
+        // Battaglia C: annullamento con deposito
+
+        manager.confirmDeposit(battleC.id, '5');
+
+        manager.cancelBattle(battleC.id);
+
+        // Battaglia D: combattimento in corso
+
+        t.mock.timers.tick(5000);
+
+        const originalDeadlineD =
+            sessionD.turnManager.deadline;
+
+        // Verifica degli stati
+
+        assert.equal(
+            battleA.state,
+            BattleState.SETTLED
+        );
+
+        assert.equal(
+            battleB.state,
+            BattleState.FINISHED
+        );
+
+        assert.equal(
+            battleC.state,
+            BattleState.CANCELLED
+        );
+
+        assert.equal(
+            battleD.state,
+            BattleState.IN_PROGRESS
+        );
+
+        // Verifica delle condizioni di rimozione
+
+        assert.equal(
+            manager.canRemoveBattle(battleA.id),
+            true
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battleB.id),
+            false
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battleC.id),
+            false
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battleD.id),
+            false
+        );
+
+        // Conservazione del risultato della battaglia A
+
+        const originalResultA =
+            manager.getBattleResult(battleA.id);
+
+        // Completiamo le operazioni pendenti
+
+        manager.confirmSettlement(battleB.id);
+
+        manager.confirmRefund(battleC.id, '5');
+
+        assert.equal(
+            manager.canRemoveBattle(battleA.id),
+            true
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battleB.id),
+            true
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battleC.id),
+            true
+        );
+
+        assert.equal(
+            manager.canRemoveBattle(battleD.id),
+            false
+        );
+
+        // Verifica dell'isolamento
+
+        assert.deepEqual(
+            manager.getBattleResult(battleA.id),
+            originalResultA
+        );
+
+        assert.equal(
+            sessionD.turnManager.deadline,
+            originalDeadlineD
+        );
+
+        assert.equal(
+            sessionD.turnManager.isRunning(),
+            true
+        );
+
+        executeCurrentPlayerAttack(manager, sessionD);
+
+        assert.equal(battleD.turnNumber, 2);
+
+        // Verifica dei registri
+
+        assert.equal(manager.getBattleCount(), 4);
+
+        assert.equal(manager.getPlayerCount(), 8);
+
+        assert.equal(
+            manager.getBattleByPlayer('1'),
+            sessionA
+        );
+
+        assert.equal(
+            manager.getBattleByPlayer('3'),
+            sessionB
+        );
+
+        assert.equal(
+            manager.getBattleByPlayer('5'),
+            sessionC
+        );
+
+        assert.equal(
+            manager.getBattleByPlayer('7'),
+            sessionD
+        );
+
+        // Nessun giocatore viene ancora liberato
+
+        assert.throws(
+
+            () => manager.createBattle(
+                createPlayer('1'),
+                createPlayer('9')
+            ),
+
+            /Il giocatore è già impegnato in una battaglia/
+
+        );
+
+        assert.equal(manager.getBattleCount(), 4);
+
+        assert.equal(manager.getPlayerCount(), 8);
+
+        console.log(
+            'TEST 168 SUPERATO - Cicli di vita indipendenti'
+        );
+
+    } finally {
+
+        sessionA.stop();
+
+        sessionB.stop();
+
+        sessionC.stop();
+
+        sessionD.stop();
+
+    }
+
+});
+
+test('Rimozione di una battaglia SETTLED', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        manager.confirmSettlement(battle.id);
+
+        const originalResult =
+            manager.getBattleResult(battle.id);
+
+        assert.equal(
+            manager.canRemoveBattle(battle.id),
+            true
+        );
+
+        const result = manager.removeBattle(battle.id);
+
+        assert.deepEqual(result, originalResult);
+
+        assert.equal(result.state, BattleState.SETTLED);
+
+        assert.equal(result.winner.userId, '2');
+
+        assert.equal(manager.hasBattle(battle.id), false);
+
+        assert.equal(manager.getBattle(battle.id), null);
+
+        assert.equal(manager.getBattleCount(), 0);
+
+        assert.equal(manager.getPlayerCount(), 0);
+
+        assert.equal(manager.isPlayerInBattle('1'), false);
+
+        assert.equal(manager.isPlayerInBattle('2'), false);
+
+        assert.equal(manager.getBattleByPlayer('1'), null);
+
+        assert.equal(manager.getBattleByPlayer('2'), null);
+
+        console.log(
+            'TEST 169 SUPERATO - Rimozione battaglia SETTLED'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Rimozione di una battaglia annullata senza depositi', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    const cancellationResult =
+        manager.cancelBattle(battle.id);
+
+    assert.equal(
+        manager.canRemoveBattle(battle.id),
+        true
+    );
+
+    const result = manager.removeBattle(battle.id);
+
+    assert.deepEqual(result, cancellationResult);
+
+    assert.equal(result.state, BattleState.CANCELLED);
+
+    assert.equal(result.pendingRefunds, 0);
+
+    assert.equal(result.refundsCompleted, true);
+
+    assert.equal(result.winner, null);
+
+    assert.equal(result.loser, null);
+
+    assert.equal(manager.getBattleCount(), 0);
+
+    assert.equal(manager.getPlayerCount(), 0);
+
+    assert.equal(manager.isPlayerInBattle('1'), false);
+
+    assert.equal(manager.isPlayerInBattle('2'), false);
+
+    console.log(
+        'TEST 170 SUPERATO - Rimozione senza depositi'
+    );
+
+});
+
+test('Rimozione dopo restituzione di un singolo NFT', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.cancelBattle(battle.id);
+
+    const originalResult =
+        manager.getBattleResult(battle.id);
+
+    assert.throws(
+
+        () => manager.removeBattle(battle.id),
+
+        /La battaglia non può ancora essere rimossa/
+
+    );
+
+    assert.deepEqual(
+        manager.getBattleResult(battle.id),
+        originalResult
+    );
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    manager.confirmRefund(battle.id, '1');
+
+    const result = manager.removeBattle(battle.id);
+
+    assert.equal(result.refundsCompleted, true);
+
+    assert.equal(result.pendingRefunds, 0);
+
+    assert.equal(manager.getBattleCount(), 0);
+
+    assert.equal(manager.getPlayerCount(), 0);
+
+    console.log(
+        'TEST 171 SUPERATO - Rimozione dopo singola restituzione'
+    );
+
+});
+
+
+test('Rimozione dopo entrambe le restituzioni', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        manager.disconnectPlayer(battle.id, '2');
+
+        t.mock.timers.tick(
+            BattleConfig.RECONNECTION_DURATION_MS
+        );
+
+        assert.equal(battle.state, BattleState.CANCELLED);
+
+        assert.throws(
+
+            () => manager.removeBattle(battle.id),
+
+            /La battaglia non può ancora essere rimossa/
+
+        );
+
+        manager.confirmRefund(battle.id, '1');
+
+        assert.throws(
+
+            () => manager.removeBattle(battle.id),
+
+            /La battaglia non può ancora essere rimossa/
+
+        );
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        manager.confirmRefund(battle.id, '2');
+
+        const result = manager.removeBattle(battle.id);
+
+        assert.equal(result.state, BattleState.CANCELLED);
+
+        assert.equal(result.refundsCompleted, true);
+
+        assert.equal(result.pendingRefunds, 0);
+
+        assert.equal(manager.getBattleCount(), 0);
+
+        assert.equal(manager.getPlayerCount(), 0);
+
+        console.log(
+            'TEST 172 SUPERATO - Rimozione dopo entrambe le restituzioni'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Rimozione durante attesa dei depositi impedita', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    assert.throws(
+
+        () => manager.removeBattle(battle.id),
+
+        /La battaglia non può ancora essere rimossa/
+
+    );
+
+    manager.confirmDeposit(battle.id, '1');
+
+    assert.throws(
+
+        () => manager.removeBattle(battle.id),
+
+        /La battaglia non può ancora essere rimossa/
+
+    );
+
+    assert.equal(
+        battle.state,
+        BattleState.WAITING_FOR_DEPOSITS
+    );
+
+    assert.equal(battle.getPlayer('1').deposited, true);
+
+    assert.equal(battle.getPlayer('2').deposited, false);
+
+    assert.equal(manager.getBattle(battle.id), session);
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 173 SUPERATO - Attesa depositi protetta'
+    );
+
+});
+
+
+test('Rimozione durante COIN_TOSS impedita', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.confirmDeposit(battle.id, '1');
+
+    manager.confirmDeposit(battle.id, '2');
+
+    assert.equal(battle.state, BattleState.COIN_TOSS);
+
+    assert.throws(
+
+        () => manager.removeBattle(battle.id),
+
+        /La battaglia non può ancora essere rimossa/
+
+    );
+
+    assert.equal(battle.state, BattleState.COIN_TOSS);
+
+    assert.equal(battle.areBothDeposited(), true);
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    assert.equal(manager.getBattle(battle.id), session);
+
+    console.log(
+        'TEST 174 SUPERATO - COIN_TOSS protetto'
+    );
+
+});
+
+test('Rimozione durante il combattimento impedita', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        t.mock.timers.tick(5000);
+
+        const originalDeadline =
+            session.turnManager.deadline;
+
+        const originalRemainingTime =
+            session.getRemainingTime();
+
+        assert.throws(
+
+            () => manager.removeBattle(battle.id),
+
+            /La battaglia non può ancora essere rimossa/
+
+        );
+
+        assert.equal(battle.state, BattleState.IN_PROGRESS);
+
+        assert.equal(session.turnManager.isRunning(), true);
+
+        assert.equal(
+            session.turnManager.deadline,
+            originalDeadline
+        );
+
+        assert.equal(
+            session.getRemainingTime(),
+            originalRemainingTime
+        );
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        executeCurrentPlayerAttack(manager, session);
+
+        assert.equal(battle.turnNumber, 2);
+
+        console.log(
+            'TEST 175 SUPERATO - Combattimento protetto'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Rimozione durante una sospensione impedita', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        t.mock.timers.tick(5000);
+
+        manager.disconnectPlayer(battle.id, '1');
+
+        const originalDeadline =
+            session.reconnectionManager.getDeadline('1');
+
+        const originalRemainingTime =
+            session.getRemainingTime();
+
+        assert.throws(
+
+            () => manager.removeBattle(battle.id),
+
+            /La battaglia non può ancora essere rimossa/
+
+        );
+
+        assert.equal(battle.state, BattleState.PAUSED);
+
+        assert.equal(session.turnManager.isPaused(), true);
+
+        assert.equal(
+            session.reconnectionManager.getDeadline('1'),
+            originalDeadline
+        );
+
+        assert.equal(
+            session.getRemainingTime(),
+            originalRemainingTime
+        );
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        t.mock.timers.tick(10000);
+
+        manager.reconnectPlayer(battle.id, '1');
+
+        assert.equal(battle.state, BattleState.IN_PROGRESS);
+
+        assert.equal(session.turnManager.isRunning(), true);
+
+        console.log(
+            'TEST 176 SUPERATO - Battaglia sospesa protetta'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Rimozione prima del settlement impedita', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        const originalResult =
+            manager.getBattleResult(battle.id);
+
+        assert.equal(battle.state, BattleState.FINISHED);
+
+        assert.throws(
+
+            () => manager.removeBattle(battle.id),
+
+            /La battaglia non può ancora essere rimossa/
+
+        );
+
+        assert.deepEqual(
+            manager.getBattleResult(battle.id),
+            originalResult
+        );
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        assert.equal(manager.isPlayerInBattle('1'), true);
+
+        assert.equal(manager.isPlayerInBattle('2'), true);
+
+        manager.confirmSettlement(battle.id);
+
+        manager.removeBattle(battle.id);
+
+        assert.equal(manager.getBattleCount(), 0);
+
+        assert.equal(manager.getPlayerCount(), 0);
+
+        console.log(
+            'TEST 177 SUPERATO - Settlement pendente protetto'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Rimozione di una battaglia inesistente impedita', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    assert.throws(
+
+        () => manager.removeBattle('battle-inesistente'),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    assert.equal(
+        manager.getBattle(session.battle.id),
+        session
+    );
+
+    console.log(
+        'TEST 178 SUPERATO - Battaglia inesistente gestita'
+    );
+
+});
+
+test('Doppia rimozione della stessa battaglia impedita', () => {
+
+    const manager = new BattleManager();
+
+    const session = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battle = session.battle;
+
+    manager.cancelBattle(battle.id);
+
+    manager.removeBattle(battle.id);
+
+    assert.throws(
+
+        () => manager.removeBattle(battle.id),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.equal(manager.getBattleCount(), 0);
+
+    assert.equal(manager.getPlayerCount(), 0);
+
+    console.log(
+        'TEST 179 SUPERATO - Doppia rimozione impedita'
+    );
+
+});
+
+test('Nuova battaglia dopo la rimozione della precedente', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const sessionA = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battleA = sessionA.battle;
+
+    try {
+
+        manager.surrender(battleA.id, '1');
+
+        manager.confirmSettlement(battleA.id);
+
+        assert.throws(
+
+            () => manager.createBattle(
+                createPlayer('1'),
+                createPlayer('2')
+            ),
+
+            /Il giocatore è già impegnato in una battaglia/
+
+        );
+
+        manager.removeBattle(battleA.id);
+
+        assert.equal(manager.isPlayerInBattle('1'), false);
+
+        assert.equal(manager.isPlayerInBattle('2'), false);
+
+        const sessionB = manager.createBattle(
+            createPlayer('1'),
+            createPlayer('2')
+        );
+
+        const battleB = sessionB.battle;
+
+        assert.notEqual(battleA.id, battleB.id);
+
+        assert.equal(
+            battleB.state,
+            BattleState.WAITING_FOR_DEPOSITS
+        );
+
+        assert.equal(battleB.turnNumber, 0);
+
+        assert.equal(battleB.winnerId, null);
+
+        assert.equal(battleB.loserId, null);
+
+        assert.equal(battleB.finishedAt, null);
+
+        assert.equal(battleB.settledAt, null);
+
+        assert.equal(battleB.refundedAt, null);
+
+        assert.equal(battleB.getPlayer('1').card.hp, 100);
+
+        assert.equal(battleB.getPlayer('2').card.hp, 100);
+
+        assert.equal(battleB.getPlayer('1').deposited, false);
+
+        assert.equal(battleB.getPlayer('2').deposited, false);
+
+        assert.equal(manager.getBattleByPlayer('1'), sessionB);
+
+        assert.equal(manager.getBattleByPlayer('2'), sessionB);
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        console.log(
+            'TEST 180 SUPERATO - Giocatori disponibili per nuova battaglia'
+        );
+
+    } finally {
+
+        sessionA.stop();
+
+    }
+
+});
+
+test('Richieste relative a battaglie rimosse impedite', () => {
+
+    const manager = new BattleManager();
+
+    const sessionA = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const oldBattleId = sessionA.battle.id;
+
+    manager.cancelBattle(oldBattleId);
+
+    manager.removeBattle(oldBattleId);
+
+    const sessionB = manager.createBattle(
+        createPlayer('1'),
+        createPlayer('2')
+    );
+
+    const battleB = sessionB.battle;
+
+    assert.throws(
+
+        () => manager.confirmDeposit(oldBattleId, '1'),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.throws(
+
+        () => manager.surrender(oldBattleId, '1'),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.throws(
+
+        () => manager.confirmSettlement(oldBattleId),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.throws(
+
+        () => manager.confirmRefund(oldBattleId, '1'),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.throws(
+
+        () => manager.removeBattle(oldBattleId),
+
+        /Battaglia non trovata/
+
+    );
+
+    assert.equal(
+        battleB.state,
+        BattleState.WAITING_FOR_DEPOSITS
+    );
+
+    assert.equal(battleB.getPlayer('1').deposited, false);
+
+    assert.equal(battleB.getPlayer('2').deposited, false);
+
+    assert.equal(manager.getBattleByPlayer('1'), sessionB);
+
+    assert.equal(manager.getBattleByPlayer('2'), sessionB);
+
+    assert.equal(manager.getBattleCount(), 1);
+
+    assert.equal(manager.getPlayerCount(), 2);
+
+    console.log(
+        'TEST 181 SUPERATO - Vecchie richieste isolate'
+    );
+
+});
+
+test('Isolamento della rimozione tra battaglie', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const sessionA = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const sessionB = createStartedBattle(
+        manager,
+        '3',
+        '4'
+    );
+
+    const battleA = sessionA.battle;
+
+    const battleB = sessionB.battle;
+
+    try {
+
+        manager.surrender(battleA.id, '1');
+
+        manager.confirmSettlement(battleA.id);
+
+        t.mock.timers.tick(5000);
+
+        const originalDeadlineB =
+            sessionB.turnManager.deadline;
+
+        const originalRemainingTimeB =
+            sessionB.getRemainingTime();
+
+        manager.removeBattle(battleA.id);
+
+        assert.equal(manager.hasBattle(battleA.id), false);
+
+        assert.equal(manager.hasBattle(battleB.id), true);
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        assert.equal(manager.isPlayerInBattle('1'), false);
+
+        assert.equal(manager.isPlayerInBattle('2'), false);
+
+        assert.equal(manager.isPlayerInBattle('3'), true);
+
+        assert.equal(manager.isPlayerInBattle('4'), true);
+
+        assert.equal(manager.getBattleByPlayer('3'), sessionB);
+
+        assert.equal(manager.getBattleByPlayer('4'), sessionB);
+
+        assert.equal(battleB.state, BattleState.IN_PROGRESS);
+
+        assert.equal(sessionB.turnManager.isRunning(), true);
+
+        assert.equal(
+            sessionB.turnManager.deadline,
+            originalDeadlineB
+        );
+
+        assert.equal(
+            sessionB.getRemainingTime(),
+            originalRemainingTimeB
+        );
+
+        executeCurrentPlayerAttack(manager, sessionB);
+
+        assert.equal(battleB.turnNumber, 2);
+
+        console.log(
+            'TEST 182 SUPERATO - Rimozione indipendente'
+        );
+
+    } finally {
+
+        sessionA.stop();
+
+        sessionB.stop();
+
+    }
+
+});
+
+test('Arresto dei timer residui durante la rimozione', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        manager.confirmSettlement(battle.id);
+
+        let callbackExecuted = false;
+
+        // Simulazione intenzionale di timer residui
+
+        session.turnManager.start(() => {
+
+            callbackExecuted = true;
+
+        });
+
+        session.reconnectionManager.start('1', () => {
+
+            callbackExecuted = true;
+
+        });
+
+        assert.equal(session.turnManager.isRunning(), true);
+
+        assert.equal(
+            session.reconnectionManager.hasActiveTimer('1'),
+            true
+        );
+
+        manager.removeBattle(battle.id);
+
+        assert.equal(session.turnManager.isRunning(), false);
+
+        assert.equal(session.turnManager.isPaused(), false);
+
+        assert.equal(session.reconnectionManager.timers.size, 0);
+
+        t.mock.timers.tick(
+            BattleConfig.TURN_DURATION_MS +
+            BattleConfig.RECONNECTION_DURATION_MS
+        );
+
+        assert.equal(callbackExecuted, false);
+
+        assert.equal(manager.getBattleCount(), 0);
+
+        assert.equal(manager.getPlayerCount(), 0);
+
+        console.log(
+            'TEST 183 SUPERATO - Timer residui arrestati'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Arresto dei timer residui durante la rimozione', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        manager.confirmSettlement(battle.id);
+
+        let callbackExecuted = false;
+
+        // Simulazione intenzionale di timer residui
+
+        session.turnManager.start(() => {
+
+            callbackExecuted = true;
+
+        });
+
+        session.reconnectionManager.start('1', () => {
+
+            callbackExecuted = true;
+
+        });
+
+        assert.equal(session.turnManager.isRunning(), true);
+
+        assert.equal(
+            session.reconnectionManager.hasActiveTimer('1'),
+            true
+        );
+
+        manager.removeBattle(battle.id);
+
+        assert.equal(session.turnManager.isRunning(), false);
+
+        assert.equal(session.turnManager.isPaused(), false);
+
+        assert.equal(session.reconnectionManager.timers.size, 0);
+
+        t.mock.timers.tick(
+            BattleConfig.TURN_DURATION_MS +
+            BattleConfig.RECONNECTION_DURATION_MS
+        );
+
+        assert.equal(callbackExecuted, false);
+
+        assert.equal(manager.getBattleCount(), 0);
+
+        assert.equal(manager.getPlayerCount(), 0);
+
+        console.log(
+            'TEST 183 SUPERATO - Timer residui arrestati'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Recupero del risultato dopo knockout', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        const firstPlayerId = battle.firstPlayerId;
+
+        for (let i = 0; i < 9; i++) {
+
+            executeCurrentPlayerAttack(
+                manager,
+                session
+            );
+
+        }
+
+        assert.equal(
+            battle.state,
+            BattleState.FINISHED
+        );
+
+        const result = manager.getBattleResult(
+            battle.id
+        );
+
+        assert.equal(result.battleId, battle.id);
+
+        assert.equal(
+            result.reason,
+            BattleFinishReasons.KNOCKOUT
+        );
+
+        assert.equal(
+            result.winner.userId,
+            firstPlayerId
+        );
+
+        assert.equal(result.winner.card.hp, 20);
+
+        assert.equal(result.loser.card.hp, 0);
+
+        assert.equal(result.totalTurns, 9);
+
+        assert.equal(result.settledAt, null);
+
+        assert.equal(
+            manager.isBattleConcluded(battle.id),
+            true
+        );
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            false
+        );
+
+        console.log(
+            'TEST 110 SUPERATO - Recupero risultato knockout'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});
+
+test('Annullamento di una battaglia FINISHED impedito', (t) => {
+
+    t.mock.timers.enable({
+        apis: ['setTimeout', 'Date'],
+        now: 0
+    });
+
+    const manager = new BattleManager();
+
+    const session = createStartedBattle(
+        manager,
+        '1',
+        '2'
+    );
+
+    const battle = session.battle;
+
+    try {
+
+        manager.surrender(battle.id, '1');
+
+        const originalResult =
+            manager.getBattleResult(battle.id);
+
+        assert.equal(
+            battle.state,
+            BattleState.FINISHED
+        );
+
+        assert.throws(
+
+            () => manager.cancelBattle(battle.id),
+
+            /La battaglia non può essere annullata/
+
+        );
+
+        assert.equal(
+            battle.state,
+            BattleState.FINISHED
+        );
+
+        assert.deepEqual(
+            manager.getBattleResult(battle.id),
+            originalResult
+        );
+
+        assert.equal(battle.winnerId, '2');
+
+        assert.equal(battle.loserId, '1');
+
+        assert.equal(battle.cancelReason, null);
+
+        assert.equal(manager.getBattleCount(), 1);
+
+        assert.equal(manager.getPlayerCount(), 2);
+
+        assert.equal(
+            session.turnManager.isRunning(),
+            false
+        );
+
+        console.log(
+            'TEST 125 SUPERATO - Annullamento FINISHED impedito'
+        );
+
+    } finally {
+
+        session.stop();
+
+    }
+
+});

@@ -141,6 +141,16 @@ export default class BattleSession {
         return result;
     }
 
+    cancel() {
+        const result = this.battle.cancel(
+            BattleCancelReasons.DEPOSIT_CANCELLED
+        );
+
+        this.stop();
+
+        return result;
+    }
+
 
     getRemainingTime() {
         return this.turnManager.getRemainingTime();
