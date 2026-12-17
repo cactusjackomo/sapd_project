@@ -2,7 +2,7 @@ import DamageStrategy from './strategies/DamageStrategy.js';
 import SideEffectStrategy from './strategies/SideEffectStrategy.js';
 import { MoveCategories, MoveTypes } from '../constants/MoveConstants.js';
 import { BattleState } from './BattleState.js';
-
+import { BattleConfig, BattleFinishReasons } from '../constants/BattleConstants.js';
 
 export default class BattleEngine {
 
@@ -110,4 +110,58 @@ export default class BattleEngine {
             battleResult
         };
     }
+
+    handleTimeout(battle, expectedTurnNumber) {
+
+    if (battle.state !== BattleState.IN_PROGRESS) {
+        return null;
+    }
+
+    if (battle.turnNumber !== expectedTurnNumber) {
+        return null;
+    }
+
+    const player = battle.getCurrentPlayer();
+
+    if (!player) {
+        throw new Error('Nessun giocatore di turno');
+    }
+
+    const opponent = battle.getOpponent(player.userId);
+    player.consecutiveTimeouts++;
+    let battleResult = null;
+    let nextTurn = null;
+
+    if (
+        player.consecutiveTimeouts >=
+        BattleConfig.MAX_CONSECUTIVE_TIMEOUTS
+    ) {
+
+        battleResult = battle.finish(
+            opponent.userId,
+            BattleFinishReasons.TIMEOUT
+        );
+
+    } else {
+        nextTurn = battle.nextTurn();
+    }
+
+    return {
+
+        battleId: battle.id,
+        type: 'TIMEOUT',
+        playerId: player.userId,
+        username: player.username,
+        consecutiveTimeouts: player.consecutiveTimeouts,
+        remainingTimeouts: Math.max(
+            0,
+            BattleConfig.MAX_CONSECUTIVE_TIMEOUTS -
+            player.consecutiveTimeouts
+        ),
+        state: battle.state,
+        nextTurn,
+        battleResult
+
+    };
+}
 }
