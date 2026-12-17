@@ -1,3 +1,4 @@
+import { on } from 'events';
 import { BattleConfig } from '../constants/BattleConstants.js';
 
 
@@ -13,6 +14,23 @@ export default class TurnManager {
         this.timer = null;
         this.startedAt = null;
         this.deadline = null;
+
+        this.pausedRemainingTime = null;
+        this.onTimeout = null;
+    }
+
+
+    schedulerTimer(duration) {
+        this.startedAt = Date.now();
+        this.deadline = this.startedAt + duration;
+
+        this.timer = setTimeout(() => {
+            const callback = this.onTimeout;;
+            this.stop();
+            callback();
+        }, duration);
+
+        return this.deadline;
     }
 
 
@@ -23,15 +41,40 @@ export default class TurnManager {
         }
 
         this.stop();
-        this.startedAt = Date.now();
-        this.deadline = this.startedAt + this.duration;
+        this.onTimeout = onTimeout;
 
-        this.timer = setTimeout(() => {
-            this.stop();
-            onTimeout();
-        }, this.duration);
+        return this.schedulerTimer(this.duration);
+    }
 
-        return this.deadline;
+    pause() {
+        if (!this.isRunning()) {
+            throw new Error('Nessun timer attivo da sospendere');
+        }
+
+        const remainingTime = this.getRemainingTime();
+
+        if (remainingTime === 0) {
+            throw new Error('Il tempo del turno è già scaduto');
+        }
+
+        clearTimeout(this.timer);
+        this.timer = null;
+        this.startedAt = null;
+        this.deadline = null;
+        this.pausedRemainingTime = remainingTime;
+        
+        return this.pausedRemainingTime;
+    }
+
+    resume() {
+        if(!this.isPaused()) {
+            throw new Error('Nessun timer sospeso da riprendere');
+        } 
+        
+        const remainingTime = this.pausedRemainingTime;
+        this.pausedRemainingTime = null;
+        
+        return this.schedulerTimer(remainingTime);
     }
 
 
@@ -44,10 +87,16 @@ export default class TurnManager {
         this.timer = null;
         this.startedAt = null;
         this.deadline = null;
+        this.pausedRemainingTime = null;
+        this.onTimeout = null;
     }
 
 
     getRemainingTime() {
+
+        if (this.isPaused()) {
+            return this.pausedRemainingTime;
+        }
 
         if (this.deadline === null) {
             return 0;
@@ -63,5 +112,9 @@ export default class TurnManager {
     isRunning() {
 
         return this.timer !== null;
+    }
+
+    isPaused() {
+        return this.pausedRemainingTime !== null;
     }
 }

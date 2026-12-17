@@ -3,6 +3,7 @@ import { randomUUID, randomInt } from 'node:crypto';
 import BattleCard from './BattleCard.js';
 import { BattleState } from './BattleState.js';
 import { BattleFinishReasons } from '../constants/BattleConstants.js';
+import { disconnect } from 'node:cluster';
 
 export default class Battle {
 
@@ -19,24 +20,16 @@ export default class Battle {
         }
 
         this.id = randomUUID();
-
         this.state = BattleState.WAITING_FOR_DEPOSITS;
-
         this.players = [
             this.createPlayer(player1),
             this.createPlayer(player2)
         ];
-
         this.currentPlayerId = null;
-
         this.turnNumber = 0;
-
         this.winnerId = null;
-
         this.finishReason = null;
-
         this.createdAt = new Date();
-
         this.finishedAt = null;
     }
 
@@ -44,18 +37,17 @@ export default class Battle {
 
         return {
             userId: String(player.userId),
-
             username: player.username,
 
             walletAddress: player.walletAddress,
-
             tokenId: String(player.tokenId),
 
             card: new BattleCard(player.card),
-
             deposited: false,
+            consecutiveTimeouts: 0,
 
-            consecutiveTimeouts: 0
+            connected: true,
+            disconnectedAt: null
         };
     }
 
@@ -345,6 +337,73 @@ surrender(userId) {
         BattleFinishReasons.SURRENDER
     );
 }
+
+//Verificare che sono entrambi connessi
+areBothConnected(){
+    return this.players.every(
+        player => player.connected === true
+    );
+}
+
+disconnectPlayer(userId) {
+    if (
+        this.state !== BattleState.IN_PROGRESS &&
+        this.state != BattleState.PAUSED
+    ) {
+        throw new Error('La battaglia non può essere sospesa');
+    }
+
+    const player = this.getPlayer(userId);
+    if (!player.connected) {
+        return null;
+    }
+
+    player.connected = false;
+    player.disconnectedAt = new Date();
+
+    this.state = BattleState.PAUSED;
+
+    return {
+        battleId: this.id,
+        userId: player.userId,
+        username: player.username,
+        disconnectedAt: player.disconnectedAt,
+        state: this.state
+    };
+}
+
+reconnectPlayer(userId) {
+
+    if (this.state !== BattleState.PAUSED) {
+        throw new Error(
+            'La battaglia non è sospesa'
+        );
+    }
+
+    const player = this.getPlayer(userId);
+
+    if (player.connected) {
+        return null;
+    }
+
+    player.connected = true;
+    player.disconnectedAt = null;
+
+    if (this.areBothConnected()) {
+        this.state = BattleState.IN_PROGRESS;
+    }
+
+    return {
+        battleId: this.id,
+        userId: player.userId,
+        username: player.username,
+        state: this.state,
+        resumed: this.state === BattleState.IN_PROGRESS,
+        currentPlayerId: this.currentPlayerId,
+        turnNumber: this.turnNumber
+    };
+}
+
 
 
 }

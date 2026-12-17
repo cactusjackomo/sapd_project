@@ -9,5 +9,6 @@ export const BattleFinishReasons = Object.freeze({
 
 export const BattleConfig = Object.freeze({
     TURN_DURATION_MS: 30000, //30 secondi
-    MAX_CONSECUTIVE_TIMEOUTS: 3
+    MAX_CONSECUTIVE_TIMEOUTS: 3,
+    RECONNECTION_DURATION_MS: 60000
 });
