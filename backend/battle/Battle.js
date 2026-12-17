@@ -2,6 +2,7 @@ import { randomUUID, randomInt } from 'node:crypto';
 
 import BattleCard from './BattleCard.js';
 import { BattleState } from './BattleState.js';
+import { BattleFinishReasons } from '../constants/BattleConstants.js';
 
 export default class Battle {
 
@@ -131,6 +132,8 @@ cancel() {
     this.state = BattleState.CANCELLED;
 
     this.finishedAt = new Date();
+
+    this.loserId = null;
 }
 
 //COIN_TOSS state
@@ -164,7 +167,193 @@ tossCoin(){
     };
 }
 
+//IN_PROGRESS state
+isPlayerTurn(userId) {
+
+    return this.state === BattleState.IN_PROGRESS && this.currentPlayerId === String(userId);
 }
+
+nextTurn() {
+
+    if (this.state !== BattleState.IN_PROGRESS) {
+        throw new Error('La battaglia non è in corso');
+    }
+
+    const currentPlayer = this.getCurrentPlayer();
+
+    if (!currentPlayer) {
+        throw new Error('Nessun giocatore di turno');
+    }
+
+    const opponent = this.getOpponent(
+        currentPlayer.userId
+    );
+
+    if (
+        currentPlayer.card.isDefeated() ||
+        opponent.card.isDefeated()
+    ) {
+        throw new Error('Il combattimento è terminato');
+    }
+
+    if (currentPlayer.card.commonMoveBlockedTurns > 0) {
+
+        currentPlayer.card.commonMoveBlockedTurns--;
+    }
+
+    this.currentPlayerId = opponent.userId;
+
+    this.turnNumber++;
+
+    return {
+        currentPlayerId: this.currentPlayerId,
+        username: opponent.username,
+        turnNumber: this.turnNumber
+    };
+}
+
+finish(winnerId, reason) {
+    if (
+        this.state !== BattleState.IN_PROGRESS &&
+        this.state !== BattleState.PAUSED
+    ) {
+        throw new Error('La battaglia non può essere conclusa')
+    }
+
+    if (!Object.values(BattleFinishReasons).includes(reason)) {
+        throw new Error(
+            'Motivo di conclusione non valido'
+        );
+    }
+
+    const winner = this.getPlayer(winnerId);
+    const loser = this.getOpponent(winnerId);
+
+    if (reason == BattleFinishReasons.KNOCKOUT) {
+        if (!loser.card.isDefeated() || winner.card.isDefeated()) {
+            throw new Error('Risultato del knockout non valido')
+        }
+    }
+
+    this.winnerId = winner.userId;
+    this.loserId = loser.userId;
+    this.finishReason = reason;
+    this.finishedAt = new Date();
+    this.currentPlayerId = null;
+    this.state = BattleState.FINISHED;
+
+    return this.getResult();
+}
+
+//Verifica se una delle due carte è stata sconfitta
+checkWinner() {
+
+    if (this.state !== BattleState.IN_PROGRESS) {
+        throw new Error('La battaglia non è in corso');
+    }
+
+    const defeatedPlayers = this.players.filter(
+        player => player.card.isDefeated()
+    );
+
+    if (defeatedPlayers.length === 0) {
+        return null;
+    }
+
+    if (defeatedPlayers.length === 2) {
+        throw new Error('Entrambe le carte sono sconfitte');
+    }
+
+    const winner = this.getOpponent(
+        defeatedPlayers[0].userId
+    );
+
+    return this.finish(
+        winner.userId,
+        BattleFinishReasons.KNOCKOUT
+    );
+}
+
+//Restituisce il risultato della battaglia
+getResult() {
+
+    if (
+        this.state !== BattleState.FINISHED &&
+        this.state !== BattleState.SETTLED
+    ) {
+        throw new Error('La battaglia non è terminata');
+    }
+
+    const winner = this.getPlayer(this.winnerId);
+    const loser = this.getPlayer(this.loserId);
+
+    return {
+
+        battleId: this.id,
+        state: this.state,
+        reason: this.finishReason,
+        totalTurns: this.turnNumber,
+        finishedAt: this.finishedAt,
+        winner: {
+            userId: winner.userId,
+            username: winner.username,
+            tokenId: winner.tokenId,
+
+            card: {
+                id: winner.card.id,
+                nome: winner.card.nome,
+                immagine: winner.card.immagine,
+                hp: winner.card.hp,
+                maxHp: winner.card.maxHp
+            }
+        },
+
+        loser: {
+            userId: loser.userId,
+            username: loser.username,
+            tokenId: loser.tokenId,
+
+            card: {
+                id: loser.card.id,
+                nome: loser.card.nome,
+                immagine: loser.card.immagine,
+                hp: loser.card.hp,
+                maxHp: loser.card.maxHp
+            }
+
+
+        }
+    };
+}
+
+//Resa
+surrender(userId) {
+
+    if (
+        this.state !== BattleState.IN_PROGRESS &&
+        this.state !== BattleState.PAUSED
+    ) {
+        throw new Error(
+            'Non è possibile arrendersi in questo momento'
+        );
+    }
+
+    const opponent = this.getOpponent(userId);
+
+    return this.finish(
+        opponent.userId,
+        BattleFinishReasons.SURRENDER
+    );
+}
+
+
+}
+
+
+
+
+
+
 
 
 
