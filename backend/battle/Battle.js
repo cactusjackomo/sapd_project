@@ -33,6 +33,7 @@ export default class Battle {
         this.cancelReason = null;
         this.createdAt = new Date();
         this.finishedAt = null;
+        this.firstPlayerId = null;
        
     }
 
