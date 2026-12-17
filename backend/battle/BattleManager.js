@@ -1,11 +1,37 @@
 import Battle from './Battle.js';
 import BattleSession from './BattleSession.js';
+import { EventEmitter } from 'node:events';
 
 
 export default class BattleManager {
     constructor(){
         this.battles = new Map();
         this.playerBattles = new Map();
+        this.events = new EventEmitter();
+    }
+
+    publishEvent(eventName, eventData) {
+        const listeners = this.events.rawListeners(eventName);
+
+        for(const listener of listeners) {
+            try {
+                listener.call(this.events, eventData);
+            } catch (error) {
+                 console.error(`Errore durante la pubblicazione dell'evento ${eventName}:`, error)
+            }
+        }
+    }
+
+    publishBattleCreated(battle) {
+        const eventData = Object.freeze({
+            battleId: battle.id, 
+            playerIds: Object.freeze(
+                battle.players.map(
+                    player => player.userId
+                )
+            )
+        });
+        this.publishEvent('battleCreated', eventData);
     }
 
     getBattleCount(){
@@ -31,6 +57,8 @@ export default class BattleManager {
         for (const player of battle.players) {
             this.playerBattles.set(player.userId, battle.id);
         }
+
+        this.publishBattleCreated(battle);
         return session;
     }
 
