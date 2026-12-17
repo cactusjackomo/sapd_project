@@ -17,7 +17,7 @@ export default class ReconnectionManager {
     }
 
 
-    start(userId, onTimeout) {
+    start(userId, onTimeout, duration = this.duration) {
 
         if (userId == null) {
             throw new Error(
@@ -31,16 +31,21 @@ export default class ReconnectionManager {
             );
         }
 
+        if (!Number.isInteger(duration) || duration <= 0 || duration > this.duration) {
+            throw new Error('Durata del timer di riconnessione non valida');
+        }
+
         const playerId = String(userId);
 
         if (this.timers.has(playerId)) {
             return this.timers.get(playerId).deadline;
         }
 
-        const deadline = Date.now() + this.duration;
+        const deadline = Date.now() + duration;
         const entry = {
             timer: null,
-            deadline
+            deadline,
+            duration
         };
 
         entry.timer = setTimeout(() => {
@@ -50,9 +55,9 @@ export default class ReconnectionManager {
             }
 
             this.timers.delete(playerId);
-            onTimeout(playerId);
+            onTimeout(playerId, entry.duration);
 
-        }, this.duration);
+        }, duration);
 
         this.timers.set(playerId, entry);
 
@@ -120,4 +125,11 @@ export default class ReconnectionManager {
         return deadline !== null &&
             Date.now() >= deadline;
     }
+
+    getDuration(userId) {
+        const entry = this.timers.get(String(userId));
+
+        return entry ? entry.duration : null;
+    }
+
 }

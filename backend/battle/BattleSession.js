@@ -1,7 +1,7 @@
 import BattleEngine from './BattleEngine.js';
 import TurnManager from './TurnManager.js';
 import { BattleState } from './BattleState.js';
-import { BattleConfig, BattleFinishReasons } from '../constants/BattleConstants.js';
+import { BattleConfig, BattleFinishReasons, BattleCancelReasons } from '../constants/BattleConstants.js';
 import ReconnectionManager from './ReconnectionManager.js';
 
 
@@ -115,6 +115,27 @@ export default class BattleSession {
 
 
     surrender(userId) {
+
+        if(
+            this.battle.state !== BattleState.IN_PROGRESS &&
+            this.battle.state !== BattleState.PAUSED
+        ) {
+            throw new Error('Non è possibile arrendersi in questo momento');
+        }
+
+        const player = this.battle.getPlayer(userId);
+        if (this.battle.state === BattleState.PAUSED) {
+            const battleResult = this.processExpiredReconnections();
+
+            if (battleResult !== null) {
+                return battleResult;
+            }
+        }
+
+        if (!player.connected) {
+            throw new Error('Un giocatore disconnesso non può arrendersi');
+        }
+
         const result = this.battle.surrender(userId);
         this.stop();
         return result;
@@ -137,20 +158,27 @@ export default class BattleSession {
         this.battle.state !== BattleState.IN_PROGRESS &&
         this.battle.state !== BattleState.PAUSED
     ) {
-        throw new Error(
-            'La battaglia non può essere sospesa'
-        );
+        throw new Error('La battaglia non può essere sospesa');
     }
 
     const player = this.battle.getPlayer(userId);
-    if (!player.connected) {
 
+    if (this.battle.state === BattleState.PAUSED) {
+        const battleResult = this.processExpiredReconnections();
+
+        if (battleResult !== null) {
+            return battleResult;
+        }
+    }
+
+    if (!player.connected) {
         return null;
     }
 
     if (this.battle.state === BattleState.IN_PROGRESS) {
         if (this.turnManager.getRemainingTime() === 0) {
             this.handleTimeout(this.battle.turnNumber);
+
             if (
                 this.battle.state !== BattleState.IN_PROGRESS
             ) {
@@ -166,21 +194,33 @@ export default class BattleSession {
         player.userId
     );
 
+    const duration = Math.min(
+        this.battle.getReconnectionDuration(player.userId),
+        this.reconnectionManager.duration
+    );
+
+    if (duration === 0) {
+        return this.handleDisconnectionTimeout(player.userId, 0);
+    }
+
     const reconnectionDeadline =
         this.reconnectionManager.start(
             player.userId,
-            (disconnectedPlayerId) => {
+            (disconnectedPlayerId, expiredDuration) => {
 
                 this.handleDisconnectionTimeout(
-                    disconnectedPlayerId
+                    disconnectedPlayerId,
+                    expiredDuration
                 );
-            }
+            },
+            duration
         );
 
     return {
         ...result,
-        remainingTurnTime:
-            this.turnManager.getRemainingTime(),
+        remainingTurnTime: this.turnManager.getRemainingTime(),
+        remainingReconnectionTime: player.remainingReconnectionTime,
+        reconnectionDuration: duration,
         reconnectionDeadline
     };
 }
@@ -188,66 +228,78 @@ export default class BattleSession {
 reconnectPlayer(userId) {
 
     if (this.battle.state !== BattleState.PAUSED) {
-
         throw new Error(
             'La battaglia non è sospesa'
         );
     }
 
     const player = this.battle.getPlayer(userId);
+    this.processExpiredReconnections();
 
-    if (player.connected) {
-
-        return null;
-    }
-
-    if (
-        !this.reconnectionManager.hasActiveTimer(
-            player.userId
-        )
-    ) {
-
-        throw new Error(
-            'Timer di riconnessione non disponibile'
-        );
-    }
-
-    if (
-        this.reconnectionManager.isExpired(
-            player.userId
-        )
-    ) {
-
-        this.handleDisconnectionTimeout(
-            player.userId
-        );
-
+    if (player.reconnectionExpired) {
         throw new Error(
             'Tempo di riconnessione scaduto'
         );
     }
 
+    if (this.battle.state !== BattleState.PAUSED) {
+        throw new Error(
+            'La battaglia è terminata'
+        );
+    }
+
+    if (player.connected) {
+        return null;
+    }
+
+    if (!this.reconnectionManager.hasActiveTimer(player.userId)
+    ) {
+        throw new Error(
+            'Timer di riconnessione non disponibile'
+        );
+    }
+
+    const duration = this.reconnectionManager.getDuration(player.userId);
+    const remainingTime = this.reconnectionManager.getRemainingTime(player.userId);
+
+    if (remainingTime === 0) {
+        this.handleDisconnectionTimeout(player.userId, duration);
+        throw new Error(
+            'Tempo di riconnessione scaduto'
+        );
+    }
+
+    const elapsedTime = Math.max(0, duration - remainingTime);
     const result = this.battle.reconnectPlayer(
         player.userId
     );
 
+    this.battle.consumeReconnectionTime(player.userId, elapsedTime);
     this.reconnectionManager.stop(player.userId);
-    let deadline = null;
-    if (result.resumed) {
 
+    const battleResult =
+        this.resolveDisconnectionOutcome();
+
+    let deadline = null;
+
+    if (result.resumed && this.battle.state === BattleState.IN_PROGRESS
+    ) {
         deadline = this.turnManager.resume();
     }
 
     return {
         ...result,
-        remainingTurnTime:
-            this.turnManager.getRemainingTime(),
-        deadline
+        state: this.battle.state,
+        elapsedReconnectionTime: elapsedTime,
+        remainingReconnectionTime: player.remainingReconnectionTime,
+        remainingTurnTime: this.turnManager.getRemainingTime(),
+        deadline,
+        battleResult
     };
 }
 
 //Gestisce la mancata riconnessione entro il tempo consentito
-handleDisconnectionTimeout(userId) {
+handleDisconnectionTimeout(userId, duration) {
 
     if (this.battle.state !== BattleState.PAUSED) {
         return null;
@@ -255,13 +307,46 @@ handleDisconnectionTimeout(userId) {
 
     const player = this.battle.getPlayer(userId);
 
-    if (player.connected) {
+    if (player.connected || player.reconnectionExpired
+    ) {
         return null;
     }
 
+    this.battle.consumeReconnectionTime(player.userId, duration);
+
+    player.reconnectionExpired = true;
+    this.reconnectionManager.stop(player.userId);
+
+    return this.resolveDisconnectionOutcome();
+}
+
+resolveDisconnectionOutcome() {
+
+    if (this.battle.state !== BattleState.PAUSED) {
+        return null;
+    }
+
+    const expiredPlayers = this.battle.players.filter(player => player.reconnectionExpired);
+
+    if (expiredPlayers.length === 0) {
+        return null;
+    }
+
+    if (expiredPlayers.length === 2) {
+        const result = this.battle.cancel(BattleCancelReasons.DOUBLE_DISCONNECTION);
+        this.stop();
+
+        return result;
+    }
+
+    const expiredPlayer = expiredPlayers[0];
     const opponent = this.battle.getOpponent(
-        player.userId
+        expiredPlayer.userId
     );
+
+    if (!opponent.connected) {
+        return null;
+    }
 
     const result = this.battle.finish(
         opponent.userId,
@@ -271,6 +356,30 @@ handleDisconnectionTimeout(userId) {
     this.stop();
 
     return result;
+}
+
+processExpiredReconnections() {
+
+    if (this.battle.state !== BattleState.PAUSED) {
+        return null;
+    }
+
+    for (const player of this.battle.players) {
+        if (!player.connected && 
+            !player.reconnectionExpired &&
+            this.reconnectionManager.isExpired(player.userId)
+        ) {
+
+            const duration = this.reconnectionManager.getDuration(player.userId);
+            const result = this.handleDisconnectionTimeout(player.userId, duration);
+
+            if (result !== null) {
+                return result;
+            }
+        }
+    }
+
+    return null;
 }
 
 

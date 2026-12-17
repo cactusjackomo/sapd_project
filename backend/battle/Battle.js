@@ -2,7 +2,7 @@ import { randomUUID, randomInt } from 'node:crypto';
 
 import BattleCard from './BattleCard.js';
 import { BattleState } from './BattleState.js';
-import { BattleFinishReasons } from '../constants/BattleConstants.js';
+import { BattleConfig, BattleFinishReasons, BattleCancelReasons } from '../constants/BattleConstants.js';
 import { disconnect } from 'node:cluster';
 
 export default class Battle {
@@ -28,9 +28,12 @@ export default class Battle {
         this.currentPlayerId = null;
         this.turnNumber = 0;
         this.winnerId = null;
+        this.loserId = null;
         this.finishReason = null;
+        this.cancelReason = null;
         this.createdAt = new Date();
         this.finishedAt = null;
+       
     }
 
     createPlayer(player) {
@@ -47,7 +50,10 @@ export default class Battle {
             consecutiveTimeouts: 0,
 
             connected: true,
-            disconnectedAt: null
+            disconnectedAt: null,
+
+            remainingReconnectionTime: BattleConfig.TOTAL_RECONNECTION_TIME_MS,
+            reconnectionExpired: false
         };
     }
 
@@ -113,19 +119,42 @@ confirmDeposit(userId) {
     }
 }
 
-cancel() {
+cancel(reason = BattleCancelReasons.DEPOSIT_CANCELLED) {
 
-    if (this.state !== BattleState.WAITING_FOR_DEPOSITS) {
-        throw new Error(
-            'La battaglia non può essere annullata'
+    if (!Object.values(BattleCancelReasons).includes(reason)) {
+        throw new Error('Motivo di annullamento non valido');
+    }
+
+    if (reason === BattleCancelReasons.DEPOSIT_CANCELLED) {
+        if (this.state !== BattleState.WAITING_FOR_DEPOSITS) {
+            throw new Error('La battaglia non può essere annullata');
+        }
+    }
+
+    if (reason === BattleCancelReasons.DOUBLE_DISCONNECTION) {
+        if (this.state !== BattleState.PAUSED) { 
+            throw new Error('La battaglia non può essere annullata');
+        }
+    
+        const bothExpired = this.players.every(
+            player =>
+                !player.connected && player.reconnectionExpired
         );
+
+        if (!bothExpired) {
+            throw new Error('Non sono scadute entrambe le riconnessioni');
+        }
     }
 
     this.state = BattleState.CANCELLED;
-
+    this.cancelReason = reason;
+    this.currentPlayerId = null;
+    this.winnerId = null;
+    this.loserId = null;
+    this.finishReason = null;
     this.finishedAt = new Date();
 
-    this.loserId = null;
+    return this.getCancellationResult();
 }
 
 //COIN_TOSS state
@@ -401,6 +430,60 @@ reconnectPlayer(userId) {
         resumed: this.state === BattleState.IN_PROGRESS,
         currentPlayerId: this.currentPlayerId,
         turnNumber: this.turnNumber
+    };
+}
+
+getReconnectionDuration(userId) {
+    const player = this.getPlayer(userId);
+    if (player.reconnectionExpired) {
+        return 0;
+    }
+
+    return Math.min(BattleConfig.RECONNECTION_DURATION_MS, player.remainingReconnectionTime);
+}
+
+consumeReconnectionTime(userId, elapsedTime) {
+    const player = this.getPlayer(userId);
+
+    if (
+        !Number.isInteger(elapsedTime) || elapsedTime < 0
+    ) {
+        throw new Error('Tempo di riconnessione non valido');
+    }
+
+    player.remainingReconnectionTime = Math.max(0, player.remainingReconnectionTime - elapsedTime);
+
+    return player.remainingReconnectionTime;
+}
+
+getCancellationResult(){
+    if(this.state !== BattleState.CANCELLED) {
+        throw new Error('La battaglia non è stata annullata');
+    }
+
+    return {
+        battleId: this.id,
+        state: this.state,
+        reason: this.cancelReason,
+        totalTurns: this.turnNumber,
+        finishedAt: this.finishedAt,
+        winner: null,
+        loser: null,
+         players: this.players.map(player => ({
+            userId: player.userId,
+            username: player.username,
+            walletAddress: player.walletAddress,
+            tokenId: player.tokenId,
+            deposited: player.deposited,
+
+            card: {
+                id: player.card.id,
+                nome: player.card.nome,
+                immagine: player.card.immagine,
+                hp: player.card.hp,
+                maxHp: player.card.maxHp
+            }
+        }))
     };
 }
 
