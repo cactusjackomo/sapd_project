@@ -6,6 +6,7 @@ import crypto from 'crypto';
 import { verifyMessage, isAddress } from 'ethers';
 import WalletNonce from '../models/walletNonceModel.js';
 import Card from '../models/CardModel.js';
+import { giveWelcomePack } from '../services/packService.js';
 
 //Funzione per generare i token
 const generateToken = function(userId) {
@@ -155,7 +156,7 @@ export const walletLogin = async (req, res) => {
                 nomeUtente: `Giocatore_${addr.slice(-4)}`
             });
         }
-
+        await giveWelcomePack(user._id);
         const { Accesstoken, refreshToken } = generateToken(user._id);
         await RefreshToken.create({ token: refreshToken, userId: user._id });
         res.cookie('token', refreshToken, cookieOptions);

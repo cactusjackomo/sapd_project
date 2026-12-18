@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
 import './Login.css';
 import './Home.css';
+import './Collection.css';
 import BattleCardDetails from './BattleCardDetails';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -33,8 +34,8 @@ const IPFS_GATEWAYS = [
 const CLASSE_FAZIONE = {
     brucoli: 'brucoli',
     mensa: 'mensa',
-    'corso l': 'corso-l',
-    creatori: 'creatori',
+    'corso l' : 'corso-l',
+    'creatori del gioco' : 'creatori',
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -355,6 +356,10 @@ export default function Home({ battleSelection = false }) {
         };
     }, [walletAddress]);
 
+    // Carte ottenute dai pacchetti (nella selezione per la battaglia servono solo gli NFT)
+    const carteDatabase = battleSelection ? [] : (account?.cartePossedute ?? []);
+    const collezioneVuota = cards.length === 0 && carteDatabase.length === 0;
+
     return (
         <main className="rpg-login">
             <div className="rpg-stars" aria-hidden="true" />
@@ -392,7 +397,7 @@ export default function Home({ battleSelection = false }) {
                                 >
                                     Cerca Partita
                                 </button>
-                                <button className="rpg-button">
+                                <button className="rpg-button" onClick={() => navigate('/packs')}>
                                     Pacchetti
                                 </button>
                                 <button className="rpg-button" onClick={logout}>
@@ -400,22 +405,15 @@ export default function Home({ battleSelection = false }) {
                                 </button>
                             </div>
                         </section>}
-
                         <section className="rpg-window" aria-label="Collezione Carte">
                             <h2 className="rpg-window__heading">{battleSelection ? 'Scegli la tua carta' : 'La tua Collezione'}</h2>
                             {battleSelection && <button className="rpg-button" onClick={() => navigate('/home')}>Torna al menu</button>}
                             {battleSelection && catalogStatus === 'loading' && <p className="rpg-testo">Caricamento statistiche...</p>}
                             {battleSelection && catalogStatus === 'error' && <p className="rpg-error" role="alert">Catalogo non disponibile. Riprova tornando al menu.</p>}
 
-                            {!CARD_NFT_ADDRESS && (
+                            {battleSelection && !CARD_NFT_ADDRESS && (
                                 <p className="rpg-error" role="alert">
                                     Configura VITE_CARD_NFT_ADDRESS nel file .env del frontend.
-                                </p>
-                            )}
-
-                            {CARD_NFT_ADDRESS && !walletAddress && (
-                                <p className="rpg-testo rpg-testo--secondario">
-                                    Nessun indirizzo wallet MetaMask rilevato.
                                 </p>
                             )}
 
@@ -427,14 +425,32 @@ export default function Home({ battleSelection = false }) {
                                 <p className="rpg-error" role="alert">{cardsError}</p>
                             )}
 
-                            {CARD_NFT_ADDRESS && walletAddress && !loadingCards && !cardsError && cards.length === 0 && (
+                            {!loadingCards && !cardsError && collezioneVuota && (
                                 <p className="rpg-testo rpg-testo--secondario">
-                                    Non hai ancora carte NFT in questo wallet.
+                                    Non hai ancora nessuna carta. Apri un pacchetto!
                                 </p>
                             )}
 
-                            {CARD_NFT_ADDRESS && walletAddress && !loadingCards && !cardsError && cards.length > 0 && (
+                            {(carteDatabase.length > 0 || cards.length > 0) && (
                                 <ul className="rpg-carte">
+                                    {/* carte ottenute dai pacchetti */}
+                                    {carteDatabase.map((carta, i) => (
+                                        <li
+                                            key={`pacchetto-${carta._id}-${i}`}
+                                            className={`rpg-carta rpg-carta--${CLASSE_FAZIONE[String(carta.tipo).toLowerCase()] || 'neutra'}`}
+                                        >
+                                            <CardImage
+                                                rawImageUri={carta.immagine}
+                                                alt={carta.nome}
+                                                className="rpg-carta__img"
+                                            />
+                                            <h3 className="rpg-carta__nome">{carta.nome}</h3>
+                                            <p className="rpg-carta__tipo">{carta.tipo}</p>
+                                            <span className="rpg-carta__hp">HP {carta.hp}</span>
+                                        </li>
+                                    ))}
+
+                                    {/* NFT presenti nel wallet */}
                                     {cards.map((carta) => {
                                         const classeTipo = carta.tipo.toLowerCase();
                                         return (

@@ -5,6 +5,10 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import authRoutes from './routes/authRoutes.js';
 import cardRoutes from './routes/cardRoutes.js';
+import cron from 'node-cron';
+import { giveHourlyPacks } from './services/packService.js';
+import packRoutes from './routes/packRoutes.js';
+
 
 const port = process.env.PORT || 3000;
 const app = express();
@@ -36,11 +40,15 @@ app.use(cookieParser());            // prima delle routes
 
 app.use('/api/auth', authRoutes);
 app.use('/api/cards', cardRoutes);
+app.use('/api/packs', packRoutes);
 
 mongoose
     .connect(process.env.MONGODB_URI)
     .then(() => {
         console.log('Connesso al Database');
+        // allo scattare di ogni ora (o di ogni minuto in modalità prova), un pacchetto a tutti
+        const orario = process.env.PACK_DROP_EVERY_MINUTE === 'true' ? '* * * * *' : '0 * * * *';
+        cron.schedule(orario, () => giveHourlyPacks().catch(console.error));
         app.listen(port, () => {
             console.log(`Server avviato sulla porta ${port}`);
         });

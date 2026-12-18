@@ -1,0 +1,78 @@
+/* ---------- Collezione nel menu: mano di carte sovrapposte, accanto al menu ---------- */
+
+/* Menu più stretto a sinistra, collezione più larga a destra; le due finestre hanno la stessa altezza */
+.rpg-content--ampio:not(.rpg-content--selection) {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+    gap: 40px;
+    align-items: stretch;
+}
+
+/* Le finestre non devono mai allargare la griglia oltre lo schermo */
+.rpg-content--ampio:not(.rpg-content--selection) > .rpg-window {
+    min-width: 0;
+}
+
+/* Tutte le carte su una riga: se sono tante, si sovrappongono di più da sole */
+.rpg-content--ampio:not(.rpg-content--selection) .rpg-carte {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0;
+    margin: 0;
+    padding: 0px 30px 40px; /* spazio per la carta ingrandita */
+}
+
+.rpg-content--ampio:not(.rpg-content--selection) .rpg-carta {
+    position: relative;
+    flex: 0 1 170px;
+    min-width: 45px; /* deve restare maggiore della sovrapposizione */
+    margin-left: -35px; /* sovrapposizione tra due carte */
+    padding: 0;
+    gap: 0;
+    align-items: flex-start;
+    background: transparent;
+    border: none;
+}
+
+.rpg-content--ampio:not(.rpg-content--selection) .rpg-carta:first-child {
+    margin-left: 0;
+}
+
+/* L'ultima carta resta intera, così non esce dalla finestra */
+.rpg-content--ampio:not(.rpg-content--selection) .rpg-carta:last-child {
+    flex: 0 0 170px;
+}
+
+/* L'immagine ha sempre la stessa larghezza, anche se la carta si restringe */
+.rpg-content--ampio:not(.rpg-content--selection) .rpg-carta img {
+    flex: none;
+    width: 170px;
+    max-width: none;
+    height: auto;
+    display: block;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+    transform-origin: center bottom;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Il testo è già scritto sull'immagine: si nasconde tutto tranne l'immagine */
+.rpg-content--ampio:not(.rpg-content--selection) .rpg-carta > :not(img) {
+    display: none;
+}
+
+/* Passando sopra, la carta va davanti alle altre e si ingrandisce */
+.rpg-content--ampio:not(.rpg-content--selection) .rpg-carta:hover {
+    z-index: 20;
+}
+
+.rpg-content--ampio:not(.rpg-content--selection) .rpg-carta:hover img {
+    transform: scale(1.3);
+    box-shadow: 0 0 22px rgba(255, 215, 0, 0.7);
+}
+
+.rpg-content--ampio:not(.rpg-content--selection) > .rpg-window {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}

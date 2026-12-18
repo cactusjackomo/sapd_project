@@ -1,0 +1,126 @@
+.packs-screen {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 100%;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+    padding: 24px;
+    text-align: center;
+}
+
+/* Pila di pacchetti: tutte le immagini nella stessa cella, quindi sovrapposte */
+.packs-pack {
+    position: relative;
+    display: grid;
+    padding: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.packs-pack:hover:not(:disabled) {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.6));
+}
+
+.packs-pack:disabled {
+    cursor: default;
+}
+
+.packs-pack__img {
+    grid-area: 1 / 1;
+    display: block;
+    width: min(60vw, 260px);
+    height: auto;
+    image-rendering: pixelated;
+}
+
+/* Livello 0 = davanti; gli altri sono spostati a destra e a sinistra, alternati */
+.packs-livello-1 { transform: translate(22px, -6px) rotate(4deg); filter: brightness(0.85); }
+.packs-livello-2 { transform: translate(-22px, -6px) rotate(-4deg); filter: brightness(0.75); }
+.packs-livello-3 { transform: translate(44px, -12px) rotate(8deg); filter: brightness(0.65); }
+.packs-livello-4 { transform: translate(-44px, -12px) rotate(-8deg); filter: brightness(0.55); }
+
+/* Numero di pacchetti disponibili, se più di uno */
+.packs-pack__count {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    z-index: 5;
+    padding: 8px 10px;
+    background: var(--oro, #ffd700);
+    color: #000;
+    border: 3px solid #000;
+    font-size: 12px;
+    line-height: 1;
+}
+
+/* Il tremolio riguarda solo il pacchetto davanti */
+.packs-pack--opening .packs-livello-0 {
+    animation: packs-shake 0.8s ease-in-out;
+}
+
+@keyframes packs-shake {
+    0%, 100% { transform: rotate(0) scale(1); }
+    15% { transform: rotate(-8deg) scale(1.05); }
+    30% { transform: rotate(8deg) scale(1.08); }
+    45% { transform: rotate(-10deg) scale(1.12); }
+    60% { transform: rotate(10deg) scale(1.15); }
+    80% { transform: rotate(-4deg) scale(1.2); filter: brightness(1.6); }
+}
+
+.packs-vuoto {
+    font-size: 14px;
+    text-align: center;
+}
+
+.packs-screen .rpg-error {
+    max-width: 440px;
+}
+
+.packs-back {
+    width: auto;
+    padding: 10px 24px;
+    font-size: 10px;
+}
+
+/* Carta appena ottenuta, a schermo intero */
+.packs-reveal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    animation: packs-reveal 0.6s ease-out;
+}
+
+.packs-reveal .rpg-button {
+    width: auto;
+    padding: 12px 28px;
+}
+
+.packs-card {
+    width: min(80vw, 280px);
+}
+
+.packs-card__img {
+    width: 100%;
+    max-height: 340px;
+    object-fit: contain;
+    display: block;
+}
+
+@keyframes packs-reveal {
+    from {
+        opacity: 0;
+        transform: scale(0.6) rotate(-6deg);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) rotate(0);
+    }
+}
