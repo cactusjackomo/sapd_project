@@ -3,17 +3,22 @@ import Login from './pages/Login';
 import Home from './pages/Home';
 import MatchMakingLoader from './pages/MatchMakingLoader';
 import Packs from './pages/Packs';
+import SocketConnector from './components/SocketConnector';
 
 function App() {
     return (
-        <Routes>
-            <Route path="/" element={<Login />} />
-            <Route path="/home" element={<Home />} />
-            <Route path="/packs" element={<Packs />} />
-            <Route path="/select-card" element={<Home battleSelection />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-            <Route path="/loader" element={<MatchMakingLoader />} />
-        </Routes>
+        <>
+            <SocketConnector />
+
+            <Routes>
+                <Route path="/" element={<Login />} />
+                <Route path="/home" element={<Home />} />
+                <Route path="/packs" element={<Packs />} />
+                <Route path="/select-card" element={<Home battleSelection />} />
+                <Route path="/loader" element={<MatchMakingLoader />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+        </>
     );
 }
 

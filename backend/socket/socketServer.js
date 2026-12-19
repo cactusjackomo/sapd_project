@@ -1,0 +1,33 @@
+import { Server } from 'socket.io';
+import jwt from 'jsonwebtoken';
+
+export function createSocketServer(httpServer, corsOptions) {
+    const io = new Server(httpServer, { cors: corsOptions });
+
+    // Chi non ha un token valido non riesce nemmeno a connettersi
+    io.use((socket, next) => {
+        try {
+            const decoded = jwt.verify(
+                socket.handshake.auth?.token,
+                process.env.ACCESS_TOKEN,
+                { algorithms: ['HS256'] }
+            );
+            socket.data.userId = String(decoded.id);
+            next();
+        } catch {
+            next(new Error('Non autorizzato'));
+        }
+    });
+
+    io.on('connection', (socket) => {
+        const { userId } = socket.data;
+        socket.join(`user:${userId}`); // stanza personale: serve per scrivere a un giocatore
+        console.log(`Socket connesso: ${userId}`);
+
+        socket.on('disconnect', (reason) => {
+            console.log(`Socket disconnesso: ${userId} (${reason})`);
+        });
+    });
+
+    return io;
+}

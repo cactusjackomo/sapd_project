@@ -8,10 +8,13 @@ import cardRoutes from './routes/cardRoutes.js';
 import cron from 'node-cron';
 import { giveHourlyPacks } from './services/packService.js';
 import packRoutes from './routes/packRoutes.js';
+import http from 'node:http';
+import { createSocketServer } from './socket/socketServer.js';
 
 
 const port = process.env.PORT || 3000;
 const app = express();
+const server = http.createServer(app);
 
 // Controllo dei segreti usati davvero dal controller
 if (!process.env.ACCESS_TOKEN || !process.env.REFRESH_ACCESS_TOKEN) {
@@ -24,7 +27,7 @@ const isLocalhostOrigin = (origin) => {
     return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 };
 
-app.use(cors({
+const corsOptions = {
     origin: (origin, callback) => {
         if (isLocalhostOrigin(origin)) {
             callback(null, true);
@@ -33,7 +36,9 @@ app.use(cors({
         }
     },
     credentials: true
-}));
+};
+
+app.use(cors(corsOptions));
 
 app.use(express.json());
 app.use(cookieParser());            // prima delle routes
@@ -49,7 +54,8 @@ mongoose
         // allo scattare di ogni ora (o di ogni minuto in modalità prova), un pacchetto a tutti
         const orario = process.env.PACK_DROP_EVERY_MINUTE === 'true' ? '* * * * *' : '0 * * * *';
         cron.schedule(orario, () => giveHourlyPacks().catch(console.error));
-        app.listen(port, () => {
+        const io = createSocketServer(server, corsOptions);
+        server.listen(port, () => {
             console.log(`Server avviato sulla porta ${port}`);
         });
     })
