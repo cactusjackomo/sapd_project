@@ -34,7 +34,8 @@ export default class Battle {
         this.createdAt = new Date();
         this.finishedAt = null;
         this.firstPlayerId = null;
-       
+        this.settledAt = null;
+       this.refundedAt = null;
     }
 
     createPlayer(player) {
@@ -48,6 +49,7 @@ export default class Battle {
 
             card: new BattleCard(player.card),
             deposited: false,
+            refunded: false,
             consecutiveTimeouts: 0,
 
             connected: true,
@@ -316,6 +318,7 @@ getResult() {
         reason: this.finishReason,
         totalTurns: this.turnNumber,
         finishedAt: this.finishedAt,
+        settledAt: this.settledAt,
         winner: {
             userId: winner.userId,
             username: winner.username,
@@ -468,6 +471,9 @@ getCancellationResult(){
         reason: this.cancelReason,
         totalTurns: this.turnNumber,
         finishedAt: this.finishedAt,
+        refundedAt: this.refundedAt,
+        refundsCompleted: this.areRefundsCompleted(),
+        pendingRefunds: this.getPendingRefunds().length,
         winner: null,
         loser: null,
          players: this.players.map(player => ({
@@ -476,6 +482,7 @@ getCancellationResult(){
             walletAddress: player.walletAddress,
             tokenId: player.tokenId,
             deposited: player.deposited,
+            refunded: player.refunded,
 
             card: {
                 id: player.card.id,
@@ -488,6 +495,99 @@ getCancellationResult(){
     };
 }
 
+isConcluded() {
+    return (
+        this.state === BattleState.FINISHED ||
+        this.state === BattleState.SETTLED ||
+        this.state === BattleState.CANCELLED
+    );
+}
+
+getFinalResult() {
+    if (!this.isConcluded()) {
+        throw new Error('La battaglia non è ancora conclusa');
+    }
+
+    if (this.state === BattleState.CANCELLED) {
+        return this.getCancellationResult();
+    }
+
+    return this.getResult();
+}
+
+confirmSettlement(){
+    if(this.state === BattleState.SETTLED) {
+        return this.getResult();
+    }
+
+    if (this.state !== BattleState.FINISHED) {
+        throw new Error('Le operazioni finali della battaglia non possono essere confermate');     
+    }
+
+    this.state = BattleState.SETTLED;
+    this.settledAt = new Date();
+
+    return this.getResult();
+}
+
+getPendingRefunds() {
+    if (this.state !== BattleState.CANCELLED) {
+        throw new Error('La battaglia non è stata annullata');
+    }
+
+    return this.players.filter(
+        player => player.deposited && !player.refunded
+    );
+}
+
+areRefundsCompleted() {
+    if(this.state !== BattleState.CANCELLED) {
+        return false;
+    }
+
+    return this.getPendingRefunds().length === 0;
+}
+
+canBeRemoved() {
+    if (this.state === BattleState.SETTLED) {
+        return true;
+    }
+
+    if (this.state === BattleState.CANCELLED) {
+        return this.areRefundsCompleted();
+    }
+
+    return false;
+}
+
+
+
+
+confirmRefund(userId) {
+    if (this.state !== BattleState.CANCELLED) {
+        throw new Error('La restituzione degli NFT non può essere confermata');
+    }
+
+    const player = this.getPlayer(userId);
+
+    if (!player.deposited) {
+        throw new Error('Il giocatore non ha depositato alcun NFT');
+    }
+
+    if(player.refunded) {
+        return this.getCancellationResult();
+    }
+
+    player.refunded = true;
+
+    if (this.areRefundsCompleted()) {
+        this.refundedAt = new Date();
+    }
+
+    return this.getCancellationResult();
+
+
+}
 
 
 }

@@ -1,11 +1,37 @@
 import Battle from './Battle.js';
 import BattleSession from './BattleSession.js';
+import { EventEmitter } from 'node:events';
 
 
 export default class BattleManager {
     constructor(){
         this.battles = new Map();
         this.playerBattles = new Map();
+        this.events = new EventEmitter();
+    }
+
+    publishEvent(eventName, eventData) {
+        const listeners = this.events.rawListeners(eventName);
+
+        for(const listener of listeners) {
+            try {
+                listener.call(this.events, eventData);
+            } catch (error) {
+                 console.error(`Errore durante la pubblicazione dell'evento ${eventName}:`, error)
+            }
+        }
+    }
+
+    publishBattleCreated(battle) {
+        const eventData = Object.freeze({
+            battleId: battle.id, 
+            playerIds: Object.freeze(
+                battle.players.map(
+                    player => player.userId
+                )
+            )
+        });
+        this.publishEvent('battleCreated', eventData);
     }
 
     getBattleCount(){
@@ -31,6 +57,8 @@ export default class BattleManager {
         for (const player of battle.players) {
             this.playerBattles.set(player.userId, battle.id);
         }
+
+        this.publishBattleCreated(battle);
         return session;
     }
 
@@ -128,6 +156,73 @@ export default class BattleManager {
 
         return session.reconnectPlayer(userId);
     }
+
+    isBattleConcluded(battleId) {
+        const session = this.requireBattle(battleId);
+
+        return session.battle.isConcluded();
+    }
+
+    getBattleResult(battleId) {
+        const session = this.requireBattle(battleId);
+
+        return session.battle.getFinalResult();
+    }
+
+    cancelBattle(battleId) {
+        const session = this.requireBattle(battleId);
+
+        return session.cancel();
+    }
+
+    confirmSettlement(battleId) {
+        const session = this.requireBattle(battleId);
+
+        return session.battle.confirmSettlement();
+    }
+
+    confirmRefund(battleId, userId) {
+        const session = this.requireBattle(battleId);
+
+        return session.battle.confirmRefund(userId);
+    }
+
+    areRefundsCompleted(battleId) {
+        const session = this.requireBattle(battleId);
+         
+        return session.battle.areRefundsCompleted();
+    }
+
+    canRemoveBattle(battleId) {
+        const session = this.requireBattle(battleId);
+
+        return session.battle.canBeRemoved();
+    }
+
+    removeBattle(battleId) {
+
+    const session = this.requireBattle(battleId);
+    const battle = session.battle;
+
+    if (!battle.canBeRemoved()) {
+        throw new Error('La battaglia non può ancora essere rimossa');
+    }
+
+    const result = battle.getFinalResult();
+    session.stop();
+
+    for (const player of battle.players) {
+        if (this.playerBattles.get(player.userId) === battleId) {
+            this.playerBattles.delete(player.userId);
+        }
+    }
+
+    this.battles.delete(battleId);
+
+    return result;
+}
+
+
 
      hasBattle(battleId){
         return this.battles.has(battleId);
