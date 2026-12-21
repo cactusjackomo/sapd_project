@@ -109,3 +109,28 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* Blocco globale anti-scroll orizzontale */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto; /* mantieni lo scroll verticale dove serve */
+  overscroll-behavior-x: none;
+}
+
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* Evita che elementi decorativi a schermo intero sbordino */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}

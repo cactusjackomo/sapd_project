@@ -1,45 +1,125 @@
 .loading-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(18, 18, 24, 0.95); /* Sfondo scuro semi-trasparente o solido */
+    inset: 0;
+    background: radial-gradient(circle at center, #1e1e2a 0%, #0f0f15 100%);
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    z-index: 9999; /* Assicura che stia sopra tutto */
-    backdrop-filter: blur(4px); /* Effetto sfocatura opzionale */
+    z-index: 9999;
+    padding: 2rem;
+    box-sizing: border-box;
+    color: #ffffff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* Usa il tuo font se preferisci */
+}
+
+/* Contenitore per centrare meglio gli elementi */
+.loading-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    animation: fadeIn 0.4s ease-out;
 }
 
 .frisk-spinner {
-    width: 150px; /* Dimensione dell'immagine */
-    height: 150px;
+    width: 160px;
+    height: 160px;
     object-fit: contain;
-    /* Animazione di rotazione infinita */
-    animation: spin 2s linear infinite;
-    /* Opzionale: drop-shadow per staccare l'immagine dallo sfondo */
-    filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.2));
+    animation: spin 2.5s linear infinite;
+    /* Doppio filtro per un effetto alone più marcato */
+    filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.4)) drop-shadow(0 0 35px rgba(255, 255, 255, 0.15));
+    margin-bottom: 2rem;
 }
 
+/* Testo principale "Ricerca partita..." */
 .loading-text {
-    margin-top: 2rem;
+    margin: 0 0 0.8rem 0;
     color: #ffffff;
-    font-family: inherit; /* Usa il font del tuo gioco */
-    font-size: 1.2rem;
-    letter-spacing: 2px;
-    animation: pulse 1.5s ease-in-out infinite;
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    animation: pulse 2s ease-in-out infinite;
 }
 
-/* Keyframes per la rotazione */
+/* Sottotitolo per il nome della carta */
+.loading-subtext {
+    margin: 0 0 2.5rem 0;
+    color: #a0a0b0;
+    font-size: 1.1rem;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.5rem 1.2rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    letter-spacing: 0.5px;
+}
+
+/* Stile per il messaggio di errore */
+.rpg-error {
+    color: #ff6b6b;
+    background: rgba(255, 107, 107, 0.1);
+    border: 1px solid rgba(255, 107, 107, 0.3);
+    padding: 0.8rem 1.5rem;
+    border-radius: 12px;
+    margin: 0 0 2rem 0;
+    font-size: 1rem;
+    max-width: 400px;
+    backdrop-filter: blur(4px);
+}
+
+/* --- NUOVO PULSANTE RPG --- */
+.rpg-button {
+    appearance: none;
+    background: linear-gradient(135deg, #f5d76e 0%, #d4af37 100%); /* Gradiente oro */
+    color: #1a1a1a;
+    border: 2px solid #fff3c4;
+    border-radius: 12px;
+    padding: 1rem 2.8rem;
+    font-size: 1.1rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    box-shadow:
+            0 6px 0 #8c6f1e, /* Effetto 3D "solido" */
+            0 10px 25px rgba(0, 0, 0, 0.5),
+            0 0 20px rgba(245, 215, 110, 0.3); /* Bagliore esterno */
+    width: auto;
+    min-width: 220px;
+}
+
+.rpg-button:hover {
+    transform: translateY(-3px);
+    box-shadow:
+            0 9px 0 #8c6f1e,
+            0 15px 30px rgba(0, 0, 0, 0.6),
+            0 0 30px rgba(245, 215, 110, 0.6);
+    filter: brightness(1.05);
+}
+
+.rpg-button:active {
+    transform: translateY(3px);
+    box-shadow:
+            0 2px 0 #8c6f1e,
+            0 5px 15px rgba(0, 0, 0, 0.5);
+}
+
+/* Animazioni */
 @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
 
-/* Keyframes per il testo pulsante */
 @keyframes pulse {
-    0%, 100% { opacity: 0.5; }
-    50% { opacity: 1; }
+    0%, 100% { opacity: 0.7; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.02); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }

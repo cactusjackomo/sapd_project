@@ -54,7 +54,7 @@ export default function MatchmakingLoader() {
             {stato === 'searching' && (
                 <>
                     <h2 className="loading-text">Ricerca partita in corso...</h2>
-                    <p className="loading-text">Carta: {selectedCard.name}</p>
+                    <p className="loading-subtext">Carta: {selectedCard.name}</p>
                     <button className="rpg-button" onClick={esci}>Annulla ricerca</button>
                 </>
             )}
