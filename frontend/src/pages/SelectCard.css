@@ -1,11 +1,21 @@
 /* =========================================================
-   SELECT CARD — CSS autonomo
-   Tutto in una schermata, nessuno scroll verticale.
+   SELECT CARD — CSS completo e autonomo
+   Tutto rientra nello schermo, nessuno scroll laterale o verticale.
    ========================================================= */
 
+html, body, #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
 .rpg-login {
-    position: relative;
-    width: 100vw;
+    position: fixed;
+    inset: 0;
+    width: 100%;
     height: 100dvh;
     overflow: hidden;
     background: radial-gradient(circle at 50% 20%, #1a1a3a 0%, #0b0b16 60%, #06060c 100%);
@@ -60,7 +70,7 @@
     z-index: 0;
 }
 
-/* Contenitore principale: tutto in una schermata */
+/* Contenitore principale: occupa tutto il viewport, si ferma sopra il bordo */
 .rpg-content--selection {
     position: relative;
     z-index: 1;
@@ -70,23 +80,25 @@
     align-items: stretch;
     height: 100dvh;
     max-height: 100dvh;
+    min-height: 0;
     width: 100%;
     max-width: 1400px;
     margin: 0 auto;
-    padding: 1rem 1.5rem;
-    gap: 0.75rem;
+    padding: 0.75rem 1.5rem 1rem 1.5rem;
+    gap: 0.5rem;
     overflow: hidden;
+    box-sizing: border-box;
 }
 
 /* Titolo in alto */
 .rpg-content--selection .rpg-title {
     text-align: center;
-    margin: 0 0 0.5rem 0;
+    margin: 0 0 0.25rem 0;
     flex: 0 0 auto;
 }
 
 .rpg-content--selection .rpg-title__main {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
     margin: 0;
     line-height: 1.1;
     color: #ffd700;
@@ -96,22 +108,23 @@
 }
 
 .rpg-content--selection .rpg-title__sub {
-    font-size: 0.85rem;
-    margin: 0.15rem 0 0 0;
+    font-size: 0.8rem;
+    margin: 0.1rem 0 0 0;
     color: #00e5ff;
     letter-spacing: 3px;
     text-transform: uppercase;
     opacity: 0.9;
 }
 
-/* Finestra principale */
+/* Finestra principale: occupa solo lo spazio rimanente */
 .rpg-content--selection > .rpg-window {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-height: 0;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem 1.25rem;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
     margin: 0;
     background: linear-gradient(160deg, #14142a 0%, #0e0e1a 100%);
     border: 2px solid rgba(255, 215, 0, 0.25);
@@ -119,6 +132,7 @@
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
     overflow: hidden;
     position: relative;
+    box-sizing: border-box;
 }
 
 .rpg-content--selection > .rpg-window::before,
@@ -139,7 +153,7 @@
 
 .rpg-content--selection .rpg-window__heading {
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.95rem;
     color: #ffd700;
     text-transform: uppercase;
     letter-spacing: 2px;
@@ -153,8 +167,8 @@
 /* Pulsante */
 .rpg-content--selection .rpg-button {
     margin: 0;
-    padding: 0.5rem 1.3rem;
-    font-size: 0.8rem;
+    padding: 0.45rem 1.2rem;
+    font-size: 0.75rem;
     background: linear-gradient(135deg, #f5d76e 0%, #d4af37 100%);
     color: #1a1a1a;
     border: 2px solid #fff3c4;
@@ -179,34 +193,39 @@
     box-shadow: 0 2px 0 #8c6f1e;
 }
 
-/* Layout a due colonne */
+/* Layout a due colonne: carte a sinistra, dettagli a destra */
 .rpg-content--selection .rpg-selection-layout {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-height: 0;
+    min-width: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 1rem;
     align-items: stretch;
     overflow: hidden;
+    box-sizing: border-box;
 }
 
-/* Fila di carte */
+/* Fila di carte: centrata, si ferma dentro il layout */
 .rpg-content--selection .rpg-carte {
     display: flex;
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: center;   /* centra anche se c'è una sola carta */
+    justify-content: center;
     gap: 1rem;
     margin: 0;
-    padding: 0.25rem 0.25rem 0.5rem;
+    padding: 0.25rem;
     list-style: none;
     overflow-x: auto;
     overflow-y: hidden;
     min-height: 0;
+    min-width: 0;
     height: 100%;
+    max-height: 100%;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 215, 0, 0.4) transparent;
+    box-sizing: border-box;
 }
 
 .rpg-content--selection .rpg-carte::-webkit-scrollbar {
@@ -218,17 +237,17 @@
     border-radius: 3px;
 }
 
-/* Singola carta: verticale, intera, senza vuoto sotto */
+/* Singola carta: verticale, intera, non supera l'altezza del contenitore */
 .rpg-content--selection .rpg-carta {
     position: relative;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     height: 100%;
     max-height: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    padding: 0.5rem;
+    justify-content: center;
+    padding: 0.4rem;
     background: linear-gradient(160deg, #1e1e2e 0%, #12121a 100%);
     border: 2px solid rgba(255, 215, 0, 0.2);
     border-radius: 14px;
@@ -236,6 +255,8 @@
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     overflow: hidden;
     cursor: pointer;
+    box-sizing: border-box;
+    min-width: 0;
 }
 
 .rpg-content--selection .rpg-carta:hover {
@@ -245,12 +266,14 @@
     z-index: 5;
 }
 
-/* Immagine: si adatta all'altezza disponibile e riempie la carta */
+/* Immagine: si adatta all'altezza lasciando spazio al nome sotto */
 .rpg-content--selection .rpg-carta__img {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-height: 0;
-    width: 100%;
-    height: 100%;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: calc(100% - 1.6rem);
     object-fit: contain;
     border-radius: 10px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
@@ -260,8 +283,8 @@
 
 /* Nome carta subito sotto l'immagine */
 .rpg-content--selection .rpg-carta__nome {
-    margin: 0.35rem 0 0 0;
-    font-size: 0.8rem;
+    margin: 0.25rem 0 0 0;
+    font-size: 0.75rem;
     font-weight: 700;
     color: #ffd700;
     text-align: center;
@@ -270,6 +293,7 @@
     text-overflow: ellipsis;
     max-width: 100%;
     flex: 0 0 auto;
+    line-height: 1.1;
 }
 
 /* Dettagli extra nascosti */
@@ -297,6 +321,7 @@
     min-height: 0;
     height: 100%;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 1rem;
     background: linear-gradient(160deg, #1e1e2e 0%, #12121a 100%);
     border: 2px solid rgba(255, 215, 0, 0.3);
@@ -304,6 +329,9 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 215, 0, 0.4) transparent;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
 }
 
 .rpg-content--selection .rpg-card-panel::-webkit-scrollbar {
@@ -316,20 +344,32 @@
 }
 
 .rpg-content--selection .rpg-card-panel h3 {
-    margin: 0 0 0.75rem 0;
+    margin: 0 0 0.6rem 0;
     color: #ffd700;
-    font-size: 1.1rem;
+    font-size: 1rem;
     text-align: center;
     text-transform: uppercase;
     letter-spacing: 1px;
+    flex: 0 0 auto;
+}
+
+/* Testo del pannello dettagli (mosse, danni, ecc.) */
+.rpg-content--selection .rpg-card-panel p,
+.rpg-content--selection .rpg-card-panel div {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: #e0e0f0;
+    margin: 0.15rem 0;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
 }
 
 /* Messaggi di stato */
 .rpg-content--selection .rpg-testo,
 .rpg-content--selection .rpg-error {
-    margin: 0.25rem 0;
+    margin: 0.2rem 0;
     text-align: center;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     flex: 0 0 auto;
 }
 
@@ -342,7 +382,7 @@
     color: #ff6b6b;
     background: rgba(255, 107, 107, 0.1);
     border: 1px solid rgba(255, 107, 107, 0.3);
-    padding: 0.6rem 1rem;
+    padding: 0.5rem 0.8rem;
     border-radius: 10px;
 }
 
@@ -353,19 +393,22 @@
     }
     .rpg-content--selection .rpg-card-panel {
         height: auto;
-        max-height: 40vh;
+        max-height: 35vh;
     }
 }
 
 @media (max-height: 700px) {
     .rpg-content--selection .rpg-title__main {
-        font-size: 1.3rem;
+        font-size: 1.2rem;
     }
     .rpg-content--selection .rpg-window__heading {
-        font-size: 0.9rem;
+        font-size: 0.85rem;
     }
     .rpg-content--selection .rpg-carta__nome {
         font-size: 0.7rem;
     }
+    .rpg-content--selection .rpg-card-panel p,
+    .rpg-content--selection .rpg-card-panel div {
+        font-size: 0.78rem;
+    }
 }
-
