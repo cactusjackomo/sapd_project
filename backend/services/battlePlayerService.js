@@ -19,6 +19,15 @@ export async function buildPlayer(userId, tokenIdGrezzo) {
 
     const { name, tipo } = await getTokenMetadata(tokenId);
     const catalogo = await CardService.getAllCards();
+
+    console.log('2 - battlePlayerService:');
+
+    console.table(catalogo.map(carta => ({
+        nome: carta.nome,
+        personale: String(carta.mossaPersonalizzata._id),
+        comune: String(carta.mossaComune._id)
+    })));
+
     const trovate = catalogo.filter(
         (carta) => normalizza(carta.nome) === normalizza(name) && normalizza(carta.tipo) === normalizza(tipo)
     );

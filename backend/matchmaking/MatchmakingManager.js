@@ -95,15 +95,25 @@ export default class MatchmakingManager {
             throw new Error('Il giocatore è già impegnato in una battaglia');
         }
 
+            console.log('3 - PRIMA DELLA CLONAZIONE:', {
+        personale: player.card.mossaPersonalizzata._id,
+        comune: player.card.mossaComune._id
+    });
+
         const queuedPlayer = {
             searchId: randomUUID(),
             userId: userId,
             username: player.username,
             walletAddress: player.walletAddress,
             tokenId: String(player.tokenId),
-            card: structuredClone(player.card),
+            card: JSON.parse(JSON.stringify(player.card)),
             joinedAt: new Date()
         };
+
+        console.log('4 - DOPO LA CLONAZIONE:', {
+    personale: queuedPlayer.card.mossaPersonalizzata._id,
+    comune: queuedPlayer.card.mossaComune._id
+});
 
         this.queue.set(userId, queuedPlayer);
 

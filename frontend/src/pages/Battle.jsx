@@ -114,6 +114,11 @@ export default function Battle() {
     const tornaAlMenu = () => navigate('/home', { replace: true });
 
     const usaMossa = (mossa) => {
+
+    console.log('MOSSA PREMUTA:', mossa);
+
+    console.log('MOSSE DISPONIBILI:', stato.you.card.mosse);
+
         setErrore('');
         socket.emit(
             'battle:move',

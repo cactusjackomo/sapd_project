@@ -76,6 +76,14 @@ export default class BattleEngine {
             moveId
         );
 
+        console.log('MOSSA SELEZIONATA:', {
+        moveId,
+        nome: move.nome,
+        categoria: move.categoria,
+        tipologia: move.tipologia,
+        sideEffect: move.sideEffect
+    });
+
         this.validateMove(attacker.card, move);
 
         if (!Object.hasOwn(this.strategies, move.tipologia)) {

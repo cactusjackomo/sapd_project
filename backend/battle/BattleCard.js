@@ -19,6 +19,16 @@ export default class BattleCard {
             card.mossaComune
         ];
 
+        console.log('Carta:', this.nome);
+
+        console.table(this.moves.map(move => ({
+            id: String(move?._id),
+            nome: move?.nome,
+            categoria: move?.categoria,
+            tipologia: move?.tipologia,
+            sideEffect: move?.sideEffect
+        })));
+
         this.sideEffectUses = 0; 
 
         this.commonMoveBlockedTurns = 0; //Turni rimanenti durante la quale la mossa comune è bloccata
