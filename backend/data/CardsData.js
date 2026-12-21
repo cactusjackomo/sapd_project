@@ -221,15 +221,4 @@ export const CardsData = [
             danno: 26
         }
     },
-    {
-        metadataFile: '--sampei.json',
-        hp: 105,
-
-        mossaPersonalizzata: {
-            nome: 'Quanto te la rischi!',
-            descrizione: 'Infligge 25 danni base.',
-            tipologia: MoveTypes.DANNO,
-            danno: 25
-        }
-    },
 ];
