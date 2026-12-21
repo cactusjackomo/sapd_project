@@ -3,6 +3,8 @@ import Account from '../models/AccountModel.js';
 import Card from '../models/CardModel.js';
 import Pack from '../models/PackModel.js';
 import { CardTypes } from '../constants/CardTypes.js';
+import { CardsData } from '../data/CardsData.js';
+import { mintCardNft } from './nftOwnership.js';
 
 const DROP_RATES = [
     [CardTypes.CORSO_L, 50],
@@ -10,6 +12,23 @@ const DROP_RATES = [
     [CardTypes.BRUCOLI, 22],
     [CardTypes.CREATORI, 6]
 ];
+
+const TOKEN_URI_BY_SLUG = new Map(
+    CardsData.map((c) => [
+        c.metadataFile
+            .replace(/^--|\.json$/g, '')
+            .replaceAll('-', ' ')
+            .trim()
+            .toLowerCase(),
+        c.tokenUri
+    ])
+);
+
+function resolveCardTokenUri(card) {
+    if (card?.tokenUri) return card.tokenUri;
+    const key = String(card?.nome || '').trim().toLowerCase();
+    return TOKEN_URI_BY_SLUG.get(key) || '';
+}
 
 export function drawType() {
     let n = randomInt(100); // 0-99
@@ -44,20 +63,58 @@ export async function giveHourlyPacks() {
 }
 
 export async function openPack(packId, accountId) {
-    if (!await Pack.exists({ _id: packId, account: accountId, opened: false })) return null;
+    const account = await Account.findById(accountId, 'walletAddress').lean();
+    if (!account?.walletAddress) {
+        throw new Error('Collega un wallet MetaMask per aprire il pacchetto');
+    }
+
+    const packCandidate = await Pack.findOne({ _id: packId, account: accountId, opened: false })
+        .select('_id')
+        .lean();
+    if (!packCandidate) return null;
 
     const tipo = drawType();
     const [card] = await Card.aggregate([{ $match: { tipo } }, { $sample: { size: 1 } }]);
     if (!card) throw new Error(`Nessuna carta di tipo ${tipo}`);
 
+    const tokenUri = resolveCardTokenUri(card);
+    if (!tokenUri) {
+        throw new Error(`tokenUri mancante per la carta ${card.nome}`);
+    }
+
     // atomico: lo stesso pacchetto non si apre due volte
     const pack = await Pack.findOneAndUpdate(
         { _id: packId, account: accountId, opened: false },
-        { opened: true, card: card._id },
+        { $set: { opened: true, card: card._id } },
         { returnDocument: 'after' }
     );
     if (!pack) return null;
 
-    await Account.updateOne({ _id: accountId }, { $push: { cartePossedute: card._id } });
-    return card;
+    try {
+        const { txHash, tokenId } = await mintCardNft(account.walletAddress, tokenUri);
+        const normalizedTokenId = tokenId != null ? String(tokenId) : null;
+
+        await Pack.updateOne(
+            { _id: pack._id },
+            { $set: { mintTxHash: txHash, tokenId: normalizedTokenId } }
+        );
+        await Account.updateOne(
+            { _id: accountId },
+            { $push: { cartePossedute: card._id } }
+        );
+
+        return {
+            ...card,
+            tokenUri,
+            tokenId: normalizedTokenId,
+            mintTxHash: txHash
+        };
+    } catch (error) {
+        // Ripristina il pacchetto se il mint on-chain fallisce
+        await Pack.updateOne(
+            { _id: pack._id },
+            { $set: { opened: false }, $unset: { card: '', mintTxHash: '', tokenId: '' } }
+        );
+        throw error;
+    }
 }

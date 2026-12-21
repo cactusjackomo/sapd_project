@@ -7,6 +7,9 @@ import './Home.css';
 import './Packs.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const CARD_NFT_ADDRESS =
+    import.meta.env.VITE_CARD_NFT_ADDRESS ||
+    '0x5D2415eDF0952E33e31b503C4ce71e1cC63e85cd';
 const IPFS_GATEWAY =
     import.meta.env.VITE_PINATA_GATEWAY ||
     'https://crimson-academic-cockroach-686.mypinata.cloud/ipfs/';
@@ -40,6 +43,7 @@ export default function Packs() {
     const [opening, setOpening] = useState(false);
     const [loading, setLoading] = useState(true);
     const [errore, setErrore] = useState('');
+    const [copiato, setCopiato] = useState(''); // 'contract' | 'token' | ''
 
     // Cambiando questo numero i pacchetti vengono ricaricati dal server
     const [refresh, setRefresh] = useState(0);
@@ -94,9 +98,20 @@ export default function Packs() {
         }
     };
 
+    const copiaValore = async (testo, chiave) => {
+        try {
+            await navigator.clipboard.writeText(String(testo));
+            setCopiato(chiave);
+            setTimeout(() => setCopiato(''), 2000);
+        } catch {
+            // Fallback silenzioso se la clipboard non è disponibile
+        }
+    };
+
     // Chiude la carta e torna ai pacchetti rimasti
     const continua = () => {
         setRevealed(null);
+        setCopiato('');
         setRefresh((n) => n + 1);
     };
 
@@ -121,6 +136,59 @@ export default function Packs() {
                             <p className="rpg-carta__tipo">Tipo: {revealed.tipo}</p>
                             {revealed.hp && <p className="rpg-carta__tipo">HP: {revealed.hp}</p>}
                         </div>
+
+                        {revealed.tokenId != null && (
+                            <div
+                                style={{
+                                    marginTop: '12px',
+                                    padding: '12px',
+                                    borderRadius: '8px',
+                                    background: 'rgba(0, 0, 0, 0.55)',
+                                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                                    maxWidth: '340px',
+                                    fontSize: '0.85rem',
+                                    textAlign: 'left',
+                                    color: '#fff'
+                                }}
+                            >
+                                <p style={{ margin: '0 0 8px', fontWeight: 'bold' }}>
+                                    Importa su MetaMask (NFT → Importa NFT):
+                                </p>
+
+                                <div style={{ marginBottom: '8px' }}>
+                                    <div style={{ opacity: 0.8 }}>Indirizzo contratto:</div>
+                                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '2px' }}>
+                                        <code style={{ wordBreak: 'break-all', flex: 1 }}>
+                                            {CARD_NFT_ADDRESS}
+                                        </code>
+                                        <button
+                                            type="button"
+                                            className="rpg-button"
+                                            style={{ padding: '4px 8px', fontSize: '0.75rem' }}
+                                            onClick={() => copiaValore(CARD_NFT_ADDRESS, 'contract')}
+                                        >
+                                            {copiato === 'contract' ? 'Copiato!' : 'Copia'}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div style={{ opacity: 0.8 }}>Token ID:</div>
+                                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '2px' }}>
+                                        <code style={{ flex: 1 }}>{revealed.tokenId}</code>
+                                        <button
+                                            type="button"
+                                            className="rpg-button"
+                                            style={{ padding: '4px 8px', fontSize: '0.75rem' }}
+                                            onClick={() => copiaValore(revealed.tokenId, 'token')}
+                                        >
+                                            {copiato === 'token' ? 'Copiato!' : 'Copia'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
                         <button className="rpg-button rpg-button--primary" onClick={continua}>
                             Continua
                         </button>

@@ -1,10 +1,11 @@
 import { MoveTypes } from '../constants/MoveConstants.js';
 
-export const CardsData = [
+const METADATA_FOLDER_CID = 'bafybeiemv5bzbnrectno4gz7ftb2qxjkjo5nly4ttj2jxubqvnn3kzf3pm';
+
+const RAW_CARDS_DATA = [
     {
         metadataFile: '--angelo.json',
         hp: 101,
-
         mossaPersonalizzata: {
             nome: 'Schiaffo invisibile',
             descrizione: 'Infligge 25 danni base.',
@@ -15,7 +16,6 @@ export const CardsData = [
     {
         metadataFile: '--carminia.json',
         hp: 98,
-
         mossaPersonalizzata: {
             nome: 'Lamento',
             descrizione: 'Infligge 24 danni base.',
@@ -26,7 +26,6 @@ export const CardsData = [
     {
         metadataFile: '--ciro.json',
         hp: 105,
-
         mossaPersonalizzata: {
             nome: 'Saggio sulla dialettica',
             descrizione: 'Infligge 23 danni base.',
@@ -37,7 +36,6 @@ export const CardsData = [
     {
         metadataFile: '--claudio.json',
         hp: 120,
-
         mossaPersonalizzata: {
             nome: 'Schiacciata suprema',
             descrizione: 'Infligge 29 danni base.',
@@ -48,7 +46,6 @@ export const CardsData = [
     {
         metadataFile: '--cristina.json',
         hp: 125,
-
         mossaPersonalizzata: {
             nome: 'TURCHIIIII',
             descrizione: 'Infligge 28 danni base.',
@@ -59,7 +56,6 @@ export const CardsData = [
     {
         metadataFile: '--de-maso.json',
         hp: 112,
-
         mossaPersonalizzata: {
             nome: 'Assist alla KDB',
             descrizione: 'Infligge 30 danni base.',
@@ -70,7 +66,6 @@ export const CardsData = [
     {
         metadataFile: '--francesca.json',
         hp: 103,
-
         mossaPersonalizzata: {
             nome: 'Discussione caraibica',
             descrizione: 'Infligge 23 danni base.',
@@ -81,7 +76,6 @@ export const CardsData = [
     {
         metadataFile: '--giacomino.json',
         hp: 114,
-
         mossaPersonalizzata: {
             nome: 'Lenticchia con la nduja',
             descrizione: 'Infligge 30 danni base.',
@@ -92,7 +86,6 @@ export const CardsData = [
     {
         metadataFile: '--marco-da-massafra.json',
         hp: 120,
-
         mossaPersonalizzata: {
             nome: 'Izz quan si studc',
             descrizione: 'Infligge 30 danni base.',
@@ -103,7 +96,6 @@ export const CardsData = [
     {
         metadataFile: '--mattia.json',
         hp: 127,
-
         mossaPersonalizzata: {
             nome: 'Vota AUP',
             descrizione: 'Infligge 26 danni base.',
@@ -114,7 +106,6 @@ export const CardsData = [
     {
         metadataFile: '--michele.json',
         hp: 100,
-
         mossaPersonalizzata: {
             nome: 'Screen del conto bancario',
             descrizione: 'Infligge 24 danni base.',
@@ -125,7 +116,6 @@ export const CardsData = [
     {
         metadataFile: '--miriana.json',
         hp: 120,
-
         mossaPersonalizzata: {
             nome: 'Ammoniaca in faccia',
             descrizione: 'Infligge 30 danni base.',
@@ -136,7 +126,6 @@ export const CardsData = [
     {
         metadataFile: '--pio.json',
         hp: 119,
-
         mossaPersonalizzata: {
             nome: 'Calcio in testa',
             descrizione: 'Infligge 30 danni base.',
@@ -147,7 +136,6 @@ export const CardsData = [
     {
         metadataFile: '--ruffano.json',
         hp: 129,
-
         mossaPersonalizzata: {
             nome: 'Stordisci con un gin tonic',
             descrizione: 'Infligge 26 danni base.',
@@ -158,7 +146,6 @@ export const CardsData = [
     {
         metadataFile: '--salvo.json',
         hp: 102,
-
         mossaPersonalizzata: {
             nome: 'Pacca dietro la schiena',
             descrizione: 'Infligge 25 danni base.',
@@ -169,7 +156,6 @@ export const CardsData = [
     {
         metadataFile: '--signorile.json',
         hp: 100,
-
         mossaPersonalizzata: {
             nome: 'Allarme sottogruppo',
             descrizione: 'Infligge 24 danni base.',
@@ -180,7 +166,6 @@ export const CardsData = [
     {
         metadataFile: '--tinelli.json',
         hp: 123,
-
         mossaPersonalizzata: {
             nome: 'Lassativo nel panzerotto',
             descrizione: 'Infligge 28 danni base.',
@@ -191,7 +176,6 @@ export const CardsData = [
     {
         metadataFile: '--toty.json',
         hp: 112,
-
         mossaPersonalizzata: {
             nome: 'Gessato in faccia',
             descrizione: 'Infligge 30 danni base.',
@@ -202,7 +186,6 @@ export const CardsData = [
     {
         metadataFile: '--turchiano.json',
         hp: 101,
-
         mossaPersonalizzata: {
             nome: 'Windnill confusionario',
             descrizione: 'Infligge 23 danni base.',
@@ -213,12 +196,16 @@ export const CardsData = [
     {
         metadataFile: '--valentina.json',
         hp: 127,
-
         mossaPersonalizzata: {
             nome: 'Profumo negli occhi',
             descrizione: 'Infligge 26 danni base.',
             tipologia: MoveTypes.DANNO,
             danno: 26
         }
-    },
+    }
 ];
+
+export const CardsData = RAW_CARDS_DATA.map((card) => ({
+    ...card,
+    tokenUri: `ipfs://${METADATA_FOLDER_CID}/${card.metadataFile}`
+}));
