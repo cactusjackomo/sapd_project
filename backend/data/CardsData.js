@@ -23,11 +23,16 @@ export const CardsData = [
             danno: 25
         }
     },
+
     {
         metadataFile: '--de-maso.json',
-        nome: 'Attacco contro le razze inferiori',
-        descrizione: 'sono omofobo',
-        tipologia: MoveTypes.DANNO,
-        danno: 30
-    }
+        hp: 120,
+
+        mossaPersonalizzata: {
+            nome: 'Attacco omofobo',
+            descrizione: 'Infligge 25 danni base.',
+            tipologia: MoveTypes.DANNO,
+            danno: 100
+        }
+    },
 ];
