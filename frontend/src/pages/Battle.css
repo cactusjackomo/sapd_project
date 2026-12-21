@@ -193,3 +193,16 @@
     font-size: 0.8rem;
     color: #b8c1d9;
 }
+
+.moves-panel button:disabled {
+    opacity: 0.45;
+    filter: grayscale(100%);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.moves-panel button:disabled:hover {
+    transform: none;
+    box-shadow: none;
+}

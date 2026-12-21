@@ -38,16 +38,27 @@ export default class BattleEngine {
 
     validateMove(card, move) {
 
-        if (
-            move.categoria === MoveCategories.COMUNE &&
-            card.commonMoveBlockedTurns > 0
-        ) {
-
-            throw new Error(
-                'La mossa comune è temporaneamente bloccata'
-            );
-        }
+    // Le mosse personalizzate non hanno limiti di utilizzo
+    if (move.categoria !== MoveCategories.COMUNE) {
+        return;
     }
+
+    // Controllo del blocco temporaneo causato dal Corso L
+    if (card.commonMoveBlockedTurns > 0) {
+
+        throw new Error(
+            'La mossa comune è temporaneamente bloccata'
+        );
+    }
+
+    // Controllo degli utilizzi rimanenti
+    if (card.isCommonMoveExhausted()) {
+
+        throw new Error(
+            'Hai esaurito gli utilizzi della mossa comune'
+        );
+    }
+}
 
 
     executeMove(battle, userId, moveId) {

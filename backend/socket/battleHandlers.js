@@ -12,15 +12,29 @@ const messaggio = (errore) =>
 // ---------- Dati che il browser può vedere ----------
 
 function cartaPubblica(carta, conMosse) {
+
     const dati = {
         nome: carta.nome,
         tipo: carta.tipo,
         hp: carta.hp,
         maxHp: carta.maxHp,
         immagine: carta.immagine,
-        mossaComuneBloccata: carta.commonMoveBlockedTurns > 0
+
+        mossaComuneBloccata:
+            carta.commonMoveBlockedTurns > 0
     };
+
     if (conMosse) {
+
+        dati.mossaComuneUtilizziMassimi =
+            carta.getCommonMoveMaxUses();
+
+        dati.mossaComuneUtilizziRimanenti =
+            carta.getCommonMoveRemainingUses();
+
+        dati.mossaComuneEsaurita =
+            carta.isCommonMoveExhausted();
+
         dati.mosse = carta.moves.map((mossa) => ({
             id: String(mossa._id),
             nome: mossa.nome,
@@ -30,6 +44,7 @@ function cartaPubblica(carta, conMosse) {
             danno: mossa.danno ?? null
         }));
     }
+
     return dati;
 }
 

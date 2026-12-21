@@ -10,7 +10,7 @@ const sideEffects = {
     // BRUCOLI: recupera tutti gli HP
     [MoveEffects.FULL_HEAL](attacker, defender) {
 
-    if (attacker.sideEffectUses >= 1) {
+    if (attacker.isCommonMoveExhausted()) {
         throw new Error(
             'Hai già utilizzato questa mossa'
         );
@@ -26,14 +26,14 @@ const sideEffects = {
         effect: MoveEffects.FULL_HEAL,
         healedHp: attacker.hp - previousHp,
         remainingHp: attacker.hp,
-        remainingUses: 1 - attacker.sideEffectUses
+        remainingUses: attacker.getCommonMoveRemainingUses()
     };
 },
 
     // MENSA: recupera metà degli HP massimi
     [MoveEffects.HALF_HEAL](attacker, defender) {
 
-    if (attacker.sideEffectUses >= 2) {
+    if (attacker.isCommonMoveExhausted()) {
         throw new Error(
             'Hai esaurito gli utilizzi di questa mossa'
         );
@@ -51,7 +51,7 @@ const sideEffects = {
         effect: MoveEffects.HALF_HEAL,
         healedHp: attacker.hp - previousHp,
         remainingHp: attacker.hp,
-        remainingUses: 2 - attacker.sideEffectUses
+        remainingUses: attacker.getCommonMoveRemainingUses()
     };
 },
 
@@ -69,6 +69,12 @@ const sideEffects = {
     // CREATORI: ruota della fortuna
     [MoveEffects.LUCKY_WHEEL](attacker, defender) {
 
+    if (attacker.isCommonMoveExhausted()) {
+        throw new Error(
+            'Hai già utilizzato questa mossa'
+        );
+    }
+
     const personalMove = attacker.moves.find(
         move => move.categoria === MoveCategories.PERSONALIZZATA
     );
@@ -82,7 +88,9 @@ const sideEffects = {
         !Number.isFinite(personalMove.danno) ||
         personalMove.danno <= 0
     ) {
-        throw new Error('La ruota richiede una mossa di danno valida');
+        throw new Error(
+            'La ruota richiede una mossa di danno valida'
+        );
     }
 
     const randomValue = randomInt(0, 100);
@@ -90,12 +98,15 @@ const sideEffects = {
     // 30% di probabilità di fallimento
     if (randomValue >= 70) {
 
+        attacker.sideEffectUses++;
+
         return {
             effect: MoveEffects.LUCKY_WHEEL,
             success: false,
             multiplier: 0,
             damage: 0,
-            remainingHp: defender.hp
+            remainingHp: defender.hp,
+            remainingUses: attacker.getCommonMoveRemainingUses()
         };
     }
 
@@ -111,11 +122,14 @@ const sideEffects = {
         boostedMove
     );
 
+    attacker.sideEffectUses++;
+
     return {
         effect: MoveEffects.LUCKY_WHEEL,
         success: true,
         ...result,
-        wheelMultiplier: 2
+        wheelMultiplier: 2,
+        remainingUses: attacker.getCommonMoveRemainingUses()
     };
 }
 

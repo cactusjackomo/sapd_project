@@ -174,18 +174,58 @@ export default function Battle() {
                 <span>{you.card.hp} / {you.card.maxHp} HP</span>
 
                 <div className="moves-panel">
-                    {you.card.mosse.map((mossa) => (
-                        <button
-                            key={mossa.id}
-                            onClick={() => usaMossa(mossa)}
-                            disabled={
-                                !mioTurno ||
-                                (mossa.categoria === 'Comune' && you.card.mossaComuneBloccata)
-                            }
-                        >
-                            {mossa.nome}{mossa.danno ? ` (${mossa.danno} DMG)` : ''}
-                        </button>
-                    ))}
+
+                    {you.card.mosse.map((mossa) => {
+
+                        const isComune = mossa.categoria === 'Comune';
+
+                        const esaurita =
+                            isComune && you.card.mossaComuneEsaurita;
+
+                        const bloccata =
+                            isComune && you.card.mossaComuneBloccata;
+
+                        const utilizziRimanenti =
+                            you.card.mossaComuneUtilizziRimanenti;
+
+                        const utilizziMassimi =
+                            you.card.mossaComuneUtilizziMassimi;
+
+                        return (
+
+                            <button
+                                key={mossa.id}
+                                onClick={() => usaMossa(mossa)}
+                                disabled={
+                                    !mioTurno ||
+                                    esaurita ||
+                                    bloccata
+                                }
+                            >
+
+                                {mossa.nome}
+
+                                {mossa.danno
+                                    ? ` (${mossa.danno} DMG)`
+                                    : ''
+                                }
+
+                                {isComune && utilizziMassimi != null
+                                    ? ` (${utilizziRimanenti}/${utilizziMassimi})`
+                                    : ''
+                                }
+
+                                {esaurita
+                                    ? ' - Esaurita'
+                                    : bloccata
+                                        ? ' - Bloccata'
+                                        : ''
+                                }
+
+                            </button>
+                        );
+                    })}
+
                 </div>
 
                 {stato.state === 'IN_PROGRESS' && !confermaResa && (
