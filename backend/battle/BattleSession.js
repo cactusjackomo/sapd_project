@@ -17,6 +17,7 @@ export default class BattleSession {
         this.engine = new BattleEngine();
         this.turnManager = new TurnManager(turnDuration);
         this.reconnectionManager = new ReconnectionManager(reconnectionDuration);
+        this.onEvent = null; // chi ascolta gli eventi nati dai timer (turno scaduto, riconnessione scaduta)
     }
 
 
@@ -38,10 +39,12 @@ export default class BattleSession {
         }
 
         const expectedTurnNumber = this.battle.turnNumber;
+
         return this.turnManager.start(() => {
-
-            this.handleTimeout(expectedTurnNumber);
-
+            const result = this.handleTimeout(expectedTurnNumber);
+            if (result !== null) {
+                this.emitEvent('timeout', result);
+            }
         });
     }
 
@@ -162,6 +165,14 @@ export default class BattleSession {
         this.reconnectionManager.stopAll();
     }
 
+    emitEvent(type, data) {
+        try {
+            this.onEvent?.(type, data);
+        } catch (error) {
+            console.error('Errore nella notifica dell\'evento:', error.message);
+        }
+    }
+
     disconnectPlayer(userId) {
 
     if (
@@ -217,11 +228,13 @@ export default class BattleSession {
         this.reconnectionManager.start(
             player.userId,
             (disconnectedPlayerId, expiredDuration) => {
-
-                this.handleDisconnectionTimeout(
+                const result = this.handleDisconnectionTimeout(
                     disconnectedPlayerId,
                     expiredDuration
                 );
+                if (result !== null) {
+                    this.emitEvent('reconnectionExpired', result);
+                }
             },
             duration
         );
