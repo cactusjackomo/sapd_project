@@ -58,13 +58,22 @@ const sideEffects = {
     // CORSO L: blocca la mossa comune avversaria
     [MoveEffects.BLOCK_COMMON_MOVE](attacker, defender) {
 
-    defender.commonMoveBlockedTurns = 1;
+        if (attacker.isCommonMoveExhausted()) {
+            throw new Error(
+                'Hai già utilizzato questa mossa'
+            );
+        }
 
-    return {
-        effect: MoveEffects.BLOCK_COMMON_MOVE,
-        duration: 1
-    };
-},
+        defender.commonMoveBlockedTurns = 1;
+
+        attacker.sideEffectUses++;
+
+        return {
+            effect: MoveEffects.BLOCK_COMMON_MOVE,
+            duration: 1,
+            remainingUses: attacker.getCommonMoveRemainingUses()
+        };
+    },
 
     // CREATORI: ruota della fortuna
     [MoveEffects.LUCKY_WHEEL](attacker, defender) {

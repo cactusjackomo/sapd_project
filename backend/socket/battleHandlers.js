@@ -7,7 +7,11 @@ const stanza = (battleId) => `battle:${battleId}`;
 const inChiusura = new Set();
 
 const messaggio = (errore) =>
-    errore instanceof TypeError || errore instanceof ReferenceError ? 'Errore del server' : errore.message;
+    errore instanceof TypeError ||
+    errore instanceof ReferenceError ||
+    errore instanceof RangeError
+        ? 'Errore del server'
+        : errore.message;
 
 // ---------- Dati che il browser può vedere ----------
 
@@ -159,11 +163,15 @@ export function registerBattleSession(io, sessione) {
 
     sessione.onEvent = (tipo, dati) => {
         if (tipo === 'timeout') {
-            inviaAdAmbi(io, sessione, 'battle:update', {
-                type: 'TIMEOUT',
-                playerId: dati.playerId,
-                remainingTimeouts: dati.remainingTimeouts
-            });
+            try {
+                inviaAdAmbi(io, sessione, 'battle:update', {
+                    type: 'TIMEOUT',
+                    playerId: dati.playerId,
+                    remainingTimeouts: dati.remainingTimeouts
+                });
+            } catch (error) {
+                console.error('Errore invio aggiornamento timeout:', id, error.message);
+            }
             if (dati.battleResult) concludi(io, sessione);
         }
         if (tipo === 'reconnectionExpired') {

@@ -66,7 +66,7 @@ export default class BattleCard {
     }
 
     getCommonMoveRemainingUses() {
-        const maxUses = this.getCommonMoveRemainingUses();
+        const maxUses = this.getCommonMoveMaxUses();
 
         if (maxUses === null) {
             return null;
