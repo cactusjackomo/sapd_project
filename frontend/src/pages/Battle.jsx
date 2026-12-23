@@ -189,7 +189,7 @@ export default function Battle() {
             <div className="battle-status">{testoStato}</div>
 
             <div className="fighter-zone enemy">
-                <h3>{opponent.card.nome}</h3>
+
                 <p className="fighter-owner">{opponent.username}</p>
                 <progress value={opponent.card.hp} max={opponent.card.maxHp} />
                 <span>{opponent.card.hp} / {opponent.card.maxHp} HP</span>
@@ -199,7 +199,7 @@ export default function Battle() {
             </div>
 
             <div className="fighter-zone player">
-                <h3>{you.card.nome}</h3>
+
                 <p className="fighter-owner">{you.username}</p>
                 <progress value={you.card.hp} max={you.card.maxHp} />
                 <span>{you.card.hp} / {you.card.maxHp} HP</span>

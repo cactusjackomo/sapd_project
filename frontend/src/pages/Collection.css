@@ -199,3 +199,24 @@
     background: rgba(255, 215, 0, 0.4);
     border-radius: 3px;
 }
+
+/* Carta ingrandita al clic */
+.rpg-content--ampio:not(.rpg-content--selection) .rpg-carte .rpg-carta.ingrandita {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    width: auto;
+    margin: 0;
+    transform: none;
+    justify-content: center;
+    background: rgba(5, 5, 15, 0.8);
+    backdrop-filter: blur(8px);
+}
+
+.rpg-content--ampio:not(.rpg-content--selection) .rpg-carte .rpg-carta.ingrandita img {
+    width: auto;
+    max-width: 90vw;
+    height: min(80dvh, 620px);
+    aspect-ratio: auto;
+    object-fit: contain;
+}

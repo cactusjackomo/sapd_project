@@ -163,6 +163,9 @@ export default function Home() {
     const [loadingCards, setLoadingCards] = useState(false);
     const [cardsError, setCardsError] = useState('');
 
+    const [ingrandita, setIngrandita] = useState(null);
+    const toggle = (key) => setIngrandita((attuale) => (attuale === key ? null : key));
+
     useEffect(() => {
         const controller = new AbortController();
         const caricaProfilo = async () => {
@@ -335,7 +338,8 @@ export default function Home() {
                                     {carteDatabase.map((carta, i) => (
                                         <li
                                             key={`pacchetto-${carta._id}-${i}`}
-                                            className={`rpg-carta rpg-carta--${CLASSE_FAZIONE[String(carta.tipo).toLowerCase()] || 'neutra'}`}
+                                            className={`rpg-carta rpg-carta--${CLASSE_FAZIONE[String(carta.tipo).toLowerCase()] || 'neutra'} ${ingrandita === `db-${i}` ? 'ingrandita' : ''}`}
+                                            onClick={() => toggle(`db-${i}`)}
                                         >
                                             <CardImage
                                                 rawImageUri={carta.immagine}
@@ -353,7 +357,8 @@ export default function Home() {
                                         return (
                                             <li
                                                 key={carta.tokenId}
-                                                className={`rpg-carta rpg-carta--${CLASSE_FAZIONE[classeTipo] || 'neutra'}`}
+                                                className={`rpg-carta rpg-carta--${CLASSE_FAZIONE[classeTipo] || 'neutra'} ${ingrandita === carta.tokenId ? 'ingrandita' : ''}`}
+                                                onClick={() => toggle(carta.tokenId)}
                                             >
                                                 <CardImage
                                                     rawImageUri={carta.rawImageUri}
