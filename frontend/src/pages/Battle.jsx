@@ -162,13 +162,18 @@ export default function Battle() {
     }
 
     const { you, opponent } = stato;
-    const immagine = you.card.immagine
-        || catalogo.find((c) => c.nome === you.card.nome)?.immagine;
+    const urlCarta = (carta) => {
+        const immagine = carta.immagine
+            || catalogo.find((c) => c.nome === carta.nome)?.immagine;
 
-    const urlImmagine = immagine?.replace(
-        /^ipfs:\/\/(ipfs\/)?/,
-        `${GATEWAY.replace(/\/$/, '')}/`
-    );
+        return immagine?.replace(
+            /^ipfs:\/\/(ipfs\/)?/,
+            `${GATEWAY.replace(/\/$/, '')}/`
+        );
+    };
+
+    const miaImmagine = urlCarta(you.card);
+    const immagineAvversario = urlCarta(opponent.card);
     const mioTurno = stato.state === 'IN_PROGRESS' && stato.currentPlayerId === you.userId;
 
     let testoStato = '';
@@ -188,6 +193,9 @@ export default function Battle() {
                 <p className="fighter-owner">{opponent.username}</p>
                 <progress value={opponent.card.hp} max={opponent.card.maxHp} />
                 <span>{opponent.card.hp} / {opponent.card.maxHp} HP</span>
+                {immagineAvversario && (
+                    <img className="battle-carta" src={immagineAvversario} alt={opponent.card.nome} />
+                )}
             </div>
 
             <div className="fighter-zone player">
@@ -196,8 +204,8 @@ export default function Battle() {
                 <progress value={you.card.hp} max={you.card.maxHp} />
                 <span>{you.card.hp} / {you.card.maxHp} HP</span>
 
-                {urlImmagine && (
-                    <img className="battle-carta" src={urlImmagine} alt={you.card.nome} />
+                {miaImmagine && (
+                    <img className="battle-carta" src={miaImmagine} alt={you.card.nome} />
                 )}
 
                 <div className="moves-panel">

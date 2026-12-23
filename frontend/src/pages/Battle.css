@@ -216,3 +216,7 @@
     margin: 0.5rem auto;
     object-fit: contain;
 }
+
+.battle-container .battle-carta {
+    max-height: 26dvh;
+}
