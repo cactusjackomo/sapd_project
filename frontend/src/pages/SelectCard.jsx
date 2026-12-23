@@ -321,7 +321,7 @@ export default function SelectCard() {
     }
 
     return (
-        <main className="rpg-login">
+        <main className="rpg-login select-card">
             <div className="rpg-stars" aria-hidden="true" />
             <div className="rpg-skyline" aria-hidden="true" />
             <div className="rpg-scanlines" aria-hidden="true" />
@@ -388,24 +388,54 @@ export default function SelectCard() {
                                     );
                                 })}
                             </ul>
-
                             {selectedCard && (
-                                <aside className="rpg-card-panel">
-                                    <h3>{selectedCard.name}</h3>
-                                    <BattleCardDetails
-                                        card={selectedCard.battleCard}
-                                        onSelect={() =>
-                                            navigate('/loader', {
-                                                state: {
-                                                    selectedCard: {
-                                                        ...selectedCard,
-                                                        catalogId: selectedCard.battleCard?._id
-                                                    }
+                                <div
+                                    className="sc-overlay"
+                                    onClick={() => setSelectedCard(null)}
+                                    onKeyDown={(e) => e.key === 'Escape' && setSelectedCard(null)}
+                                >
+                                    <div
+                                        className="sc-overlay__panel"
+                                        role="dialog"
+                                        aria-modal="true"
+                                        aria-label={selectedCard.name}
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <button
+                                            className="sc-overlay__close"
+                                            aria-label="Chiudi"
+                                            autoFocus
+                                            onClick={() => setSelectedCard(null)}
+                                        >
+                                            ✕
+                                        </button>
+
+                                        <div className="sc-overlay__carta">
+                                            <CardImage
+                                                rawImageUri={selectedCard.rawImageUri}
+                                                alt={selectedCard.name}
+                                                className="rpg-carta__img"
+                                            />
+                                        </div>
+
+                                        <div className="sc-overlay__dettagli">
+                                            <h3>{selectedCard.name}</h3>
+                                            <BattleCardDetails
+                                                card={selectedCard.battleCard}
+                                                onSelect={() =>
+                                                    navigate('/loader', {
+                                                        state: {
+                                                            selectedCard: {
+                                                                ...selectedCard,
+                                                                catalogId: selectedCard.battleCard?._id
+                                                            }
+                                                        }
+                                                    })
                                                 }
-                                            })
-                                        }
-                                    />
-                                </aside>
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
                             )}
                         </div>
                     )}

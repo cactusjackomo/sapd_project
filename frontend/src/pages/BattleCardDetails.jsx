@@ -9,7 +9,7 @@ const EFFECT_LABELS = {
 function MoveDetails({ label, move }) {
     return (
         <div className="rpg-battle-move">
-            <p>{label}: {move.nome}</p>
+            <p><span className="sc-mossa">{label}:</span> {move.nome}</p>
             <p>{move.tipologia === 'Danno'
                 ? `Danno base: ${move.danno}`
                 : EFFECT_LABELS[move.sideEffect] || `Effetto: ${move.sideEffect}`}</p>
@@ -28,6 +28,7 @@ export function isBattleReady(card) {
 
 export default function BattleCardDetails({ card, onSelect }) {
     if (!card) return <p className="rpg-testo">Statistiche non disponibili o associazione ambigua.</p>;
+
     return (
         <>
             <span className="rpg-carta__hp">HP: {card.hp}</span>

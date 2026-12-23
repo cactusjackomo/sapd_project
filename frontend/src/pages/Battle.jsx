@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 import { socket } from '../socket.js';
 import './Battle.css';
 
@@ -12,6 +13,11 @@ const MOTIVI = {
     DOUBLE_DISCONNECTION: 'entrambi i giocatori disconnessi'
 };
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const GATEWAY =
+    import.meta.env.VITE_PINATA_GATEWAY ||
+    'https://crimson-academic-cockroach-686.mypinata.cloud/ipfs/';
+
 export default function Battle() {
     const { battleId } = useParams();
     const navigate = useNavigate();
@@ -23,6 +29,9 @@ export default function Battle() {
     const [scadenza, setScadenza] = useState(null); // quando scade il turno (orologio del browser)
     const [secondi, setSecondi] = useState(null);
     const [confermaResa, setConfermaResa] = useState(false);
+    const { authFetch } = useAuth();
+    const [catalogo, setCatalogo] = useState([]);
+
 
     const applica = useCallback((nuovo) => {
         setStato(nuovo);
@@ -136,6 +145,13 @@ export default function Battle() {
         });
     };
 
+    useEffect(() => {
+        authFetch(`${API_URL}/api/cards`)
+            .then((res) => (res.ok ? res.json() : Promise.reject()))
+            .then((data) => setCatalogo(data.cards))
+            .catch(() => setErrore('Immagine della carta non disponibile'));
+    }, [authFetch]);
+
     if (!stato) {
         return (
             <div className="battle-container battle-messaggio">
@@ -146,6 +162,13 @@ export default function Battle() {
     }
 
     const { you, opponent } = stato;
+    const immagine = you.card.immagine
+        || catalogo.find((c) => c.nome === you.card.nome)?.immagine;
+
+    const urlImmagine = immagine?.replace(
+        /^ipfs:\/\/(ipfs\/)?/,
+        `${GATEWAY.replace(/\/$/, '')}/`
+    );
     const mioTurno = stato.state === 'IN_PROGRESS' && stato.currentPlayerId === you.userId;
 
     let testoStato = '';
@@ -172,6 +195,10 @@ export default function Battle() {
                 <p className="fighter-owner">{you.username}</p>
                 <progress value={you.card.hp} max={you.card.maxHp} />
                 <span>{you.card.hp} / {you.card.maxHp} HP</span>
+
+                {urlImmagine && (
+                    <img className="battle-carta" src={urlImmagine} alt={you.card.nome} />
+                )}
 
                 <div className="moves-panel">
 
