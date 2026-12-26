@@ -1,21 +1,26 @@
-import { Contract, JsonRpcProvider } from 'ethers';
+import { Contract, JsonRpcProvider, Wallet } from 'ethers';
 import ErroreGiocatore from '../utils/ErroreGiocatore.js';
 
-const ABI = [
+const READ_ABI = [
     'function ownerOf(uint256 tokenId) view returns (address)',
     'function tokenURI(uint256 tokenId) view returns (string)'
 ];
 
-let contract;
+const MINT_ABI = [
+    'function mint(address to, string calldata uri) external returns (uint256)',
+    'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)'
+];
 
-function getContract() {
-    if (contract) return contract;
+let readContract;
+
+function getReadContract() {
+    if (readContract) return readContract;
     const { RPC_URL, CARD_NFT_ADDRESS } = process.env;
     if (!RPC_URL || !CARD_NFT_ADDRESS) {
         throw new Error('Configura RPC_URL e CARD_NFT_ADDRESS nel .env del backend');
     }
-    contract = new Contract(CARD_NFT_ADDRESS, ABI, new JsonRpcProvider(RPC_URL));
-    return contract;
+    readContract = new Contract(CARD_NFT_ADDRESS, READ_ABI, new JsonRpcProvider(RPC_URL));
+    return readContract;
 }
 
 export function parseTokenId(value) {
@@ -27,7 +32,7 @@ export function parseTokenId(value) {
 // Indirizzo del proprietario in minuscolo, oppure null se il token non esiste
 export async function getOwner(tokenId) {
     try {
-        return (await getContract().ownerOf(tokenId)).toLowerCase();
+        return (await getReadContract().ownerOf(tokenId)).toLowerCase();
     } catch (error) {
         if (error.code === 'CALL_EXCEPTION') return null;
         throw error;
@@ -45,7 +50,7 @@ export async function getTokenMetadata(tokenId) {
         process.env.IPFS_GATEWAY ||
         'https://crimson-academic-cockroach-686.mypinata.cloud/ipfs/';
 
-    const uri = await getContract().tokenURI(tokenId);
+    const uri = await getReadContract().tokenURI(tokenId);
     if (!uri.startsWith('ipfs://')) throw new Error('tokenURI non supportato');
 
     const base = gateway.endsWith('/') ? gateway : `${gateway}/`;
@@ -61,4 +66,39 @@ export async function getTokenMetadata(tokenId) {
     };
     cacheMetadati.set(chiave, risultato);
     return risultato;
+}
+
+export async function mintCardNft(toAddress, tokenUri) {
+    const { RPC_URL, CARD_NFT_ADDRESS, NFT_MINTER_PRIVATE_KEY } = process.env;
+    if (!RPC_URL || !CARD_NFT_ADDRESS || !NFT_MINTER_PRIVATE_KEY) {
+        throw new Error('Configura RPC_URL, CARD_NFT_ADDRESS e NFT_MINTER_PRIVATE_KEY nel .env');
+    }
+    if (!toAddress) {
+        throw new Error('Account senza walletAddress');
+    }
+    if (!tokenUri) {
+        throw new Error('tokenUri mancante per la carta');
+    }
+
+    const provider = new JsonRpcProvider(RPC_URL);
+    const signer = new Wallet(NFT_MINTER_PRIVATE_KEY, provider);
+    const contract = new Contract(CARD_NFT_ADDRESS, MINT_ABI, signer);
+
+    const tx = await contract.mint(toAddress, tokenUri);
+    const receipt = await tx.wait();
+
+    let tokenId = null;
+    for (const log of receipt.logs ?? []) {
+        try {
+            const parsed = contract.interface.parseLog(log);
+            if (parsed?.name === 'Transfer') {
+                tokenId = parsed.args.tokenId.toString();
+                break;
+            }
+        } catch {
+            // Ignora log appartenenti ad altri contratti
+        }
+    }
+
+    return { txHash: receipt.hash, tokenId };
 }

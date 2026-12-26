@@ -2,7 +2,6 @@ import mongoose from 'mongoose';
 import { CardTypes } from '../constants/CardTypes.js';
 import { MoveCategories } from '../constants/MoveConstants.js';
 
-
 const cardSchema = new mongoose.Schema({
     nome: {
         type: String,
@@ -18,20 +17,19 @@ const cardSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Move',
         required: true,
-
         validate: {
-        validator: async function (moveId) {
-
-            const move = await mongoose.model('Move')
-                .findById(moveId);
-
-            return move !== null && move.categoria === MoveCategories.PERSONALIZZATA;
-        },
-
-        message: 'La carta deve essere associata a una mossa personalizzata valida'
-    }
+            validator: async function (moveId) {
+                const move = await mongoose.model('Move').findById(moveId);
+                return move !== null && move.categoria === MoveCategories.PERSONALIZZATA;
+            },
+            message: 'La carta deve essere associata a una mossa personalizzata valida'
+        }
     },
     immagine: {
+        type: String,
+        required: false
+    },
+    tokenUri: {
         type: String,
         required: false
     },
@@ -46,7 +44,6 @@ const cardSchema = new mongoose.Schema({
     toJSON: { virtuals: true },
     toObject: { virtuals: true }
 });
-
 
 // Associazione automatica della mossa comune in base al tipo
 cardSchema.virtual('mossaComune', {

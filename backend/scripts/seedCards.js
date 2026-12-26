@@ -10,15 +10,11 @@ import { CardTypes } from '../constants/CardTypes.js';
 import { MoveCategories } from '../constants/MoveConstants.js';
 
 async function seedCards() {
-
     try {
-
         await mongoose.connect(process.env.MONGODB_URI);
-
         console.log('Connessione al database riuscita');
-        
-        for (const cardData of CardsData) {
 
+        for (const cardData of CardsData) {
             // 1. Lettura dei metadati NFT
             const metadataPath = new URL(
                 `../../metadata/${cardData.metadataFile}`,
@@ -31,9 +27,10 @@ async function seedCards() {
             // 2. Estrazione delle informazioni
             const nome = metadata.name;
             const immagine = metadata.image;
+            const tokenUri = cardData.tokenUri;
 
             const tipo = metadata.attributes.find(
-                attribute => attribute.trait_type === 'Tipo'
+                (attribute) => attribute.trait_type === 'Tipo'
             )?.value;
 
             console.log('Personaggio:', nome);
@@ -44,11 +41,16 @@ async function seedCards() {
                 throw new Error(`Tipo non valido per ${nome}`);
             }
 
-            // 3. Verifica esistenza della carta
+            // 3. Verifica esistenza della carta (e allinea tokenUri se mancava)
             const existingCard = await Card.findOne({ nome, tipo });
-
             if (existingCard) {
-                console.log(`Carta già presente: ${nome}`);
+                if (tokenUri && existingCard.tokenUri !== tokenUri) {
+                    existingCard.tokenUri = tokenUri;
+                    await existingCard.save();
+                    console.log(`Aggiornato tokenUri per: ${nome}`);
+                } else {
+                    console.log(`Carta già presente: ${nome}`);
+                }
                 continue;
             }
 
@@ -82,6 +84,7 @@ async function seedCards() {
                 nome,
                 tipo,
                 immagine,
+                tokenUri,
                 hp: cardData.hp,
                 mossaPersonalizzata: personalMove._id
             });
@@ -90,14 +93,10 @@ async function seedCards() {
         }
 
         console.log('Seeding completato');
-
     } catch (error) {
-
         console.error('Errore durante il seeding:', error.message);
         process.exitCode = 1;
-
     } finally {
-
         await mongoose.disconnect();
         console.log('Connessione al database chiusa');
     }
