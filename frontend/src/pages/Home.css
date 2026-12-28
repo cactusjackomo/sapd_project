@@ -1,164 +1,213 @@
-.rpg-content.rpg-content--ampio {
-    width: min(100%, 1000px);
+
+/* =========================================================
+   HOME - FUORI CORSO FIGHTERS
+   ========================================================= */
+
+/* ---------- Layout ---------- */
+
+.home-page {
+    box-sizing: border-box;
+    padding: clamp(16px, 4vw, 40px);
 }
 
-.rpg-content--ampio {
+.home-page .rpg-content.rpg-content--ampio {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-}
-
-/* Le finestre non devono mai allargare la griglia oltre lo schermo */
-.rpg-content--ampio > .rpg-window {
+    grid-template-columns: minmax(320px, 360px) minmax(0, 1fr);
+    width: min(100%, 1200px);
     min-width: 0;
+    gap: clamp(24px, 3vw, 40px);
+    align-items: stretch;
+    margin: auto;
 }
 
-.rpg-title {
+/* ---------- Titolo ---------- */
+
+.home-page .rpg-title {
     grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
     position: relative;
 }
 
-.rpg-content--ampio > div:first-child {
-    grid-column: 1 / -1;
-}
-
-.rpg-btn-logout {
-    position: absolute;
-    top: 0;
-    right: 0;
-    background: transparent;
-    color: #ff5e5e;
-    border: 2px solid #ff5e5e;
-    padding: 6px 12px;
-    font-size: 10px;
-    font-family: inherit;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.rpg-btn-logout:hover {
-    background: #ff5e5e;
-    color: #000;
-    box-shadow: 0 0 10px #ff5e5e;
-}
-
-.rpg-testo {
-    margin: 0 0 12px;
-    font-size: 12px;
-    line-height: 1.8;
+.home-page .rpg-title__main {
+    font-size: clamp(18px, 4vw, 36px);
+    line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
-.rpg-testo--secondario {
-    font-size: 10px;
-    color: #cfd8ff;
+.home-page .rpg-title__sub {
+    font-size: clamp(9px, 2vw, 12px);
 }
 
-.rpg-menu-grid {
+/* ---------- Finestre ---------- */
+
+.home-page .rpg-content--ampio > .rpg-window {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: clamp(16px, 2.5vw, 32px);
+    background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%);
+    border: 2px solid rgba(255, 215, 0, 0.25);
+    border-radius: 16px;
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.6),
+        inset 0 0 40px rgba(0, 0, 0, 0.4);
+}
+
+.home-page .rpg-window__heading {
+    position: static;
+    align-self: flex-start;
+    margin-bottom: 20px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    font-size: clamp(10px, 1.2vw, 14px);
+    line-height: 1.8;
+    color: var(--oro);
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Menu principale ---------- */
+
+.home-page .rpg-menu-grid {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
     margin-top: 16px;
 }
 
-.rpg-menu-grid .rpg-button {
-    padding: 16px 10px;
-    font-size: 12px;
-    width: 100%;
+/* ---------- Pulsanti ---------- */
+
+.home-page .rpg-menu-grid .rpg-button {
     display: flex;
     align-items: center;
     justify-content: center;
-    text-align: center;
-    transition: transform 0.1s ease, background-color 0.2s ease;
-    cursor: pointer;
-}
-
-.rpg-menu-grid .rpg-button:hover {
-    transform: scale(1.02);
-    background-color: #222;
-}
-
-.rpg-menu-grid .rpg-button--primary {
-    background-color: var(--oro, #ffd700);
-    color: #000;
-    border-color: var(--oro, #ffd700);
-    font-size: 14px;
-    font-weight: bold;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-}
-
-.rpg-menu-grid .rpg-button--primary:hover {
-    background-color: #ffea00;
-    color: #000;
-    box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
-}
-
-.rpg-carte {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 14px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.rpg-carta {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px;
-    background: #000;
-    border: 3px solid #fff;
-    border-top: 8px solid var(--colore, #fff);
-}
-
-.rpg-carta__nome {
-    margin: 0;
-    font-size: 10px;
-    font-weight: 400;
-    line-height: 1.6;
-    color: var(--oro, #ffd700);
-    overflow-wrap: anywhere;
-}
-
-.rpg-carta__tipo {
-    margin: 0;
-    font-size: 8px;
-    color: #cfd8ff;
-}
-
-.rpg-carta__hp {
-    margin: 0;
-    font-size: 10px;
-    color: #fff;
-}
-
-.rpg-carta--brucoli { --colore: #7cff7c; }
-.rpg-carta--mensa { --colore: #ffa94d; }
-.rpg-carta--corso-l { --colore: #5ec8ff; }
-.rpg-carta--creatori { --colore: #c58bff; }
-.rpg-carta--neutra { --colore: #fff; }
-
-/* ---------- Schermata di selezione della carta per la battaglia ---------- */
-.rpg-content--ampio.rpg-content--selection { grid-template-columns: minmax(0, 1fr); }
-
-.rpg-content--selection .rpg-carte {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 280px));
-    justify-content: center;
-    align-items: start;
-    gap: 16px;
-    margin-top: 12px;
-}
-
-.rpg-content--selection .rpg-carta {
+    box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    box-sizing: border-box;
-    padding: 8px;
-    gap: 6px;
-    border: 3px solid #ffffff;
- }
+    min-height: 48px;
+    margin: 0;
+    padding: 16px 10px;
+
+    background: linear-gradient(135deg, #f5d76e 0%, #d4af37 100%);
+    color: #1a1a1a;
+    border: 2px solid #fff3c4;
+    border-radius: 12px;
+
+    font-size: clamp(10px, 1vw, 12px);
+    font-weight: 800;
+    line-height: 1.6;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+
+    box-shadow:
+        0 5px 0 #8c6f1e,
+        0 8px 20px rgba(0, 0, 0, 0.5),
+        0 0 15px rgba(245, 215, 110, 0.3);
+}
+
+.home-page .rpg-menu-grid .rpg-button--primary {
+    border-color: var(--oro);
+    background: linear-gradient(135deg, #ffe77a, #d4af37);
+}
+
+@media (hover: hover) {
+
+    .home-page .rpg-menu-grid .rpg-button:hover {
+        transform: translateY(-2px);
+        box-shadow:
+            0 7px 0 #8c6f1e,
+            0 12px 25px rgba(0, 0, 0, 0.6),
+            0 0 25px rgba(245, 215, 110, 0.6);
+    }
+
+}
+
+.home-page .rpg-menu-grid .rpg-button:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #8c6f1e;
+}
+
+/* =========================================================
+   RESPONSIVE DESIGN
+   ========================================================= */
+
+/* ---------- Tablet ---------- */
+
+@media (max-width: 900px) {
+
+    .home-page .rpg-content.rpg-content--ampio {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+        margin: 0 auto;
+    }
+
+    .home-page .rpg-content--ampio > .rpg-window {
+        padding: 24px;
+    }
+
+}
+
+/* ---------- Smartphone ---------- */
+
+@media (max-width: 480px) {
+
+    .home-page {
+        padding: 24px 12px;
+    }
+
+    .home-page .rpg-content.rpg-content--ampio {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .home-page .rpg-title__main {
+        font-size: clamp(14px, 4.5vw, 20px);
+        line-height: 1.6;
+    }
+
+    .home-page .rpg-title__sub {
+        font-size: 9px;
+        margin-top: 12px;
+    }
+
+    .home-page .rpg-content--ampio > .rpg-window {
+        padding: 16px 12px;
+        border-radius: 12px;
+    }
+
+    .home-page .rpg-window__heading {
+        font-size: 11px;
+        margin-bottom: 16px;
+    }
+
+    .home-page .rpg-menu-grid {
+        gap: 12px;
+        margin-top: 0;
+    }
+
+    .home-page .rpg-menu-grid .rpg-button {
+        font-size: 10px;
+        padding: 12px 8px;
+    }
+
+}
+
+/* ---------- Movimento ridotto ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .home-page .rpg-menu-grid .rpg-button {
+        transition: none;
+    }
+
+}

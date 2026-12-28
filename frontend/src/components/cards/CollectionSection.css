@@ -1,0 +1,232 @@
+/* =========================================================
+   COLLEZIONE DELLE CARTE NFT
+   ========================================================= */
+
+
+/* --- CONTENITORE MANO DI CARTE --- */
+.collection-section .rpg-carte {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 0;
+    margin: 0;
+    padding: 20px 30px 40px;
+    overflow-x: auto; /* Permette lo scroll se troppe carte */
+    overflow-y: visible;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(245, 215, 110, 0.5) transparent;
+}
+
+.collection-section .rpg-carte::-webkit-scrollbar {
+    height: 8px;
+}
+
+.collection-section .rpg-carte::-webkit-scrollbar-thumb {
+    background: rgba(245, 215, 110, 0.5);
+    border-radius: 4px;
+}
+
+/* --- SINGOLA CARTA --- */
+.collection-section .rpg-carte .rpg-carta {
+    position: relative;
+    flex: 0 0 auto;
+    width: 200px;
+    margin-left: -50px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.25s ease, z-index 0s;
+    cursor: pointer;
+}
+
+.collection-section .rpg-carte .rpg-carta:first-child {
+    margin-left: 0;
+}
+
+/* Effetto ventaglio: carte leggermente ruotate */
+.collection-section .rpg-carte .rpg-carta:nth-child(odd) {
+    transform: rotate(-1.5deg) translateY(4px);
+}
+
+.collection-section .rpg-carte .rpg-carta:nth-child(even) {
+    transform: rotate(1.5deg) translateY(4px);
+}
+
+/* Hover: la carta viene in primo piano, si raddrizza e si ingrandisce */
+.collection-section .rpg-carte .rpg-carta:hover {
+    z-index: 20;
+    transform: rotate(0deg) translateY(-10px) scale(1.08);
+}
+
+/* Immagine della carta: proporzioni TCG standard (circa 2.5:3.5) */
+.collection-section .rpg-carte .rpg-carta img {
+    width: 100%;
+    max-width: 200px;
+    height: auto;
+    aspect-ratio: 2.5 / 3.5;
+    object-fit: cover;
+    display: block;
+    border-radius: 12px;
+    box-shadow:
+            0 6px 15px rgba(0, 0, 0, 0.7),
+            0 0 0 2px rgba(255, 215, 0, 0.3);
+    transition: box-shadow 0.25s ease;
+}
+
+.collection-section .rpg-carte .rpg-carta:hover img {
+    box-shadow:
+            0 12px 30px rgba(0, 0, 0, 0.8),
+            0 0 0 3px #ffd700,
+            0 0 25px rgba(255, 215, 0, 0.7);
+}
+
+/* Mostra solo il nome come badge compatto sotto l'immagine */
+.collection-section .rpg-carte .rpg-carta__nome {
+    margin-top: 0.5rem;
+    font-size: clamp(9px, 1.5vw, 12px);
+    color: #ffd700;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    background: rgba(0, 0, 0, 0.7);
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 90%;
+}
+
+
+/* =========================================================
+   RESPONSIVE DESIGN DELLA COLLEZIONE
+   ========================================================= */
+
+.collection-section {
+    min-width: 0;
+    --card-width: 200px;
+    --card-overlap: -50px;
+}
+
+.collection-section .rpg-carte {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 20px 16px 30px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+}
+
+.collection-section .rpg-carte .rpg-carta {
+    width: var(--card-width);
+    margin-left: var(--card-overlap);
+}
+
+.collection-section .rpg-carte .rpg-carta:first-child {
+    margin-left: 0;
+}
+
+.collection-section .rpg-carte .rpg-carta img {
+    max-width: 100%;
+}
+
+.collection-section .rpg-carta__nome {
+    font-size: clamp(9px, 1.5vw, 12px);
+}
+
+
+/* ---------- Tablet ---------- */
+
+@media (max-width: 900px) {
+
+    .collection-section {
+        --card-width: 180px;
+        --card-overlap: -30px;
+    }
+
+}
+
+
+/* ---------- Smartphone ---------- */
+
+@media (max-width: 480px) {
+
+    .collection-section {
+        --card-width: 140px;
+        --card-overlap: 0px;
+    }
+
+    .collection-section .rpg-carte {
+        gap: 12px;
+        padding: 12px 4px 20px;
+        scroll-snap-type: x proximity;
+    }
+
+    .collection-section .rpg-carte .rpg-carta {
+        scroll-snap-align: start;
+    }
+
+}
+
+
+/* ---------- Dispositivi touchscreen ---------- */
+
+@media (hover: none) {
+
+    .collection-section .rpg-carte .rpg-carta,
+    .collection-section .rpg-carte .rpg-carta:hover {
+        transform: none;
+    }
+
+}
+
+
+/* ---------- Riduzione delle animazioni ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .collection-section .rpg-carta,
+    .collection-section .rpg-carta img {
+        transition: none;
+    }
+
+}
+
+
+/* ---------- Pulsante accessibile della carta ---------- */
+
+.collection-section .collection-card-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: 12px;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.collection-section .collection-card-button:hover {
+    background: transparent;
+    border: none;
+}
+
+.collection-section .collection-card-button:focus-visible {
+    outline: 3px solid #5ef0ff;
+    outline-offset: 4px;
+}
+
+.collection-section .rpg-carta:focus-within {
+    z-index: 20;
+}
+

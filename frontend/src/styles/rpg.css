@@ -95,6 +95,7 @@
 }
 
 /* ---------- Contenuto ---------- */
+
 .rpg-content {
     position: relative;
     z-index: 2;
@@ -106,9 +107,27 @@
     gap: 40px;
 }
 
+/* ---------- Layout ampio ---------- */
+
+.rpg-content.rpg-content--ampio {
+    display: grid;
+    width: min(100%, 1000px);
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+}
+
+.rpg-content--ampio > .rpg-window {
+    min-width: 0;
+}
+
 /* ---------- Titolo ---------- */
 .rpg-title {
     text-align: center;
+}
+
+.rpg-content--ampio > .rpg-title {
+    grid-column: 1 / -1;
+    position: relative;
 }
 
 .rpg-title__main {
@@ -126,6 +145,25 @@
     letter-spacing: 0.3em;
     color: var(--ciano);
     text-shadow: 2px 2px 0 #000;
+}
+
+.rpg-content--ampio > div:first-child {
+    grid-column: 1 / -1;
+}
+
+
+/* ---------- Testi condivisi ---------- */
+
+.rpg-testo {
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.rpg-testo--secondario {
+    font-size: 10px;
+    color: #cfd8ff;
 }
 
 /* ---------- Finestra di dialogo ---------- */

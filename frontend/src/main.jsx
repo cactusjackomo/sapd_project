@@ -7,7 +7,7 @@ import { AuthProvider } from "./context/AuthContext.jsx";
 
 import './styles/global.css';
 import './styles/rpg.css';
-
+import './styles/cards.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>

@@ -1,6 +1,66 @@
-/* SELECT CARD
-   Tutte le regole partono da .rpg-login.select-card: non toccano le altre pagine
-   e prevalgono sulle regole generiche di Login.css / Home.css / Collection.css. */
+/* ---------- Schermata di selezione della carta per la battaglia ---------- */
+.rpg-content--ampio.rpg-content--selection { grid-template-columns: minmax(0, 1fr); }
+
+.rpg-content--selection .rpg-carte {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 280px));
+    justify-content: center;
+    align-items: start;
+    gap: 16px;
+    margin-top: 12px;
+}
+
+.rpg-content--selection .rpg-carta {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8px;
+    gap: 6px;
+    border: 3px solid #ffffff;
+ }
+
+ /* --- SELEZIONE SINGOLA CARTA (schermata "Scegli la tua carta") --- */
+.rpg-carta--selezionata,
+.rpg-content--selection .rpg-carta {
+    background: linear-gradient(160deg, #1e1e2e 0%, #12121a 100%);
+    border: 2px solid #d4af37;
+    border-radius: 16px;
+    padding: 1rem;
+    max-width: 320px;
+    margin: 0 auto;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+}
+
+/* Nasconde dettagli ridondanti nella vista grande per non allungare troppo */
+.rpg-content--selection .rpg-carta__tipo:nth-of-type(n+3),
+.rpg-content--selection .rpg-carta__hp {
+    display: none;
+}
+
+/* Limita l'altezza dell'immagine nella vista di selezione */
+.rpg-content--selection .rpg-carta__img {
+    max-height: 420px;
+    object-fit: contain;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.2);
+    margin-bottom: 1rem;
+}
+
+/* Rende il contenitore della carta scrollabile se lo schermo è piccolo */
+.rpg-content--selection {
+    max-height: 85vh;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+
+.rpg-content--selection::-webkit-scrollbar {
+    width: 6px;
+}
+
+.rpg-content--selection::-webkit-scrollbar-thumb {
+    background: rgba(255, 215, 0, 0.4);
+    border-radius: 3px;
+}
 
 /* 1. Pagina alta esattamente quanto lo schermo */
 .rpg-login.select-card {
