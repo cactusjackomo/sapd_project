@@ -42,8 +42,8 @@
     color: #fff;
 }
 
-.rpg-carta--brucoli { --colore: #7cff7c; }
-.rpg-carta--mensa { --colore: #ffa94d; }
-.rpg-carta--corso-l { --colore: #5ec8ff; }
-.rpg-carta--creatori { --colore: #c58bff; }
+.rpg-carta--brucoli { --colore: #CD7F32; }
+.rpg-carta--mensa { --colore: #C0C0C0; }
+.rpg-carta--corso-l { --colore: #64748B; }
+.rpg-carta--creatori { --colore: #FFD700; }
 .rpg-carta--neutra { --colore: #fff; }
