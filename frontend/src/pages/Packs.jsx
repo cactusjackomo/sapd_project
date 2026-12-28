@@ -1,37 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+
 import { useAuth } from '../context/AuthContext.jsx';
+
+import RpgBackground from '../components/RpgBackground.jsx';
+import CardImage from '../components/cards/CardImage.jsx';
+
+import { API_URL } from '../config/api.js';
+import { CARD_NFT_ADDRESS } from '../config/blockchain.js';
+import { getFactionClass } from '../constants/factions.js';
+
 import pacchettoImg from '../assets/pacchetto.svg';
-import './Home.css';
+
 import './Packs.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-const CARD_NFT_ADDRESS =
-    import.meta.env.VITE_CARD_NFT_ADDRESS ||
-    '0x5D2415eDF0952E33e31b503C4ce71e1cC63e85cd';
-const IPFS_GATEWAY =
-    import.meta.env.VITE_PINATA_GATEWAY ||
-    'https://crimson-academic-cockroach-686.mypinata.cloud/ipfs/';
+
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Dal valore "tipo" salvato nel database alla classe CSS della carta
-function classeTipo(tipo) {
-    const t = String(tipo || '').toLowerCase();
-    if (t === 'brucoli') return 'brucoli';
-    if (t === 'mensa') return 'mensa';
-    if (t === 'corso l') return 'corso-l';
-    if (t.startsWith('creatori')) return 'creatori';
-    return 'neutra';
-}
-
-// Trasforma ipfs://... in un indirizzo scaricabile dal browser
-function immagineUrl(uri) {
-    if (!uri) return '';
-    if (!uri.startsWith('ipfs://')) return uri;
-    const base = IPFS_GATEWAY.endsWith('/') ? IPFS_GATEWAY : `${IPFS_GATEWAY}/`;
-    return base + uri.slice('ipfs://'.length).replace(/^ipfs\//, '');
-}
 
 export default function Packs() {
     const { authFetch } = useAuth();
@@ -115,25 +100,32 @@ export default function Packs() {
     };
 
     return (
-        <main className="rpg-login">
-            <div className="rpg-stars" aria-hidden="true" />
-            <div className="rpg-skyline" aria-hidden="true" />
-            <div className="rpg-scanlines" aria-hidden="true" />
+        <main className="rpg-login packs-page">
+            <RpgBackground />
 
             <div className="packs-screen">
                 {revealed ? (
                     <div className="packs-reveal">
-                        <div className={`rpg-carta rpg-carta--${classeTipo(revealed.tipo)} packs-card`}>
-                            {revealed.immagine && (
-                                <img
-                                    src={immagineUrl(revealed.immagine)}
-                                    alt={revealed.nome}
-                                    className="packs-card__img"
-                                />
+                        <div className={`rpg-carta rpg-carta--${getFactionClass(revealed.tipo)} packs-card`}>
+                            <CardImage
+                                rawImageUri={revealed.immagine}
+                                alt={revealed.nome}
+                                className="packs-card__img"
+                            />
+
+                            <h3 className="rpg-carta__nome">
+                                {revealed.nome}
+                            </h3>
+
+                            <p className="rpg-carta__tipo">
+                                Tipo: {revealed.tipo}
+                            </p>
+
+                            {revealed.hp != null && (
+                                <p className="rpg-carta__tipo">
+                                    HP: {revealed.hp}
+                                </p>
                             )}
-                            <h3 className="rpg-carta__nome">{revealed.nome}</h3>
-                            <p className="rpg-carta__tipo">Tipo: {revealed.tipo}</p>
-                            {revealed.hp && <p className="rpg-carta__tipo">HP: {revealed.hp}</p>}
                         </div>
 
                         {revealed.tokenId != null && (
