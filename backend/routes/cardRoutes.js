@@ -10,8 +10,8 @@ router.get('/', ControlloToken, async (_req, res) => {
     try {
         const cards = await Card.find()
             .select('nome tipo hp mossaPersonalizzata')
-            .populate('mossaPersonalizzata', 'nome categoria tipologia danno sideEffect')
-            .populate('mossaComune', 'nome categoria tipologia danno sideEffect tipo')
+            .populate('mossaPersonalizzata', 'nome descrizione categoria tipologia danno sideEffect')
+            .populate('mossaComune', 'nome descrizione categoria tipologia danno sideEffect tipo')
             .lean();
         res.json({ cards });
     } catch (error) {

@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../../context/AuthContext.jsx';
 
-import { useEffect, useRef } from 'react';
+import { getCardCatalog, findCatalogCard} from '../../services/cardService.js';
 
 import CardImage from './CardImage.jsx';
 
@@ -7,6 +9,12 @@ import './CardPreview.css';
 
 export default function CardPreview({ card, onClose }) {
     const dialogRef = useRef(null);
+
+    const { authFetch } = useAuth();
+
+    const [battleCard, setBattleCard] = useState(null);
+    const [movesLoading, setMovesLoading] = useState(true);
+    const [movesError, setMovesError] = useState('');
 
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -21,6 +29,50 @@ export default function CardPreview({ card, onClose }) {
             }
         };
     }, []);
+
+    useEffect(() => {
+        if (!card) return;
+
+        const controller = new AbortController();
+
+        setBattleCard(null);
+        setMovesLoading(true);
+        setMovesError('');
+
+        const loadMoves = async () => {
+            try {
+                const catalog = await getCardCatalog(
+                    authFetch,
+                    controller.signal
+                );
+
+                if (controller.signal.aborted) return;
+
+                const match = findCatalogCard(card, catalog);
+
+                if (!match) {
+                    throw new Error('Mosse della carta non disponibili.');
+                }
+
+                setBattleCard(match);
+
+            } catch (err) {
+                if (!controller.signal.aborted) {
+                    setMovesError(err.message);
+                }
+
+            } finally {
+                if (!controller.signal.aborted) {
+                    setMovesLoading(false);
+                }
+            }
+        };
+
+        loadMoves();
+
+        return () => controller.abort();
+
+    }, [card, authFetch]);
 
     if (!card) return null;
 
@@ -61,19 +113,55 @@ export default function CardPreview({ card, onClose }) {
                 </h3>
 
                 <div className="card-preview__details">
-                    {card.tipo && (
-                        <p>Tipo: {card.tipo}</p>
+            
+                    <p>ID: #{card.tokenId}</p>
+
+                    <p>Tipo: {card.tipo || 'Non disponibile'}</p>
+
+                    <p>Rarità: {card.rarita || 'Non disponibile'}</p>
+                </div>
+
+                <div className="card-preview__moves">
+                    <h4 className="card-preview__moves-title">
+                        Mosse
+                    </h4>
+
+                    {movesLoading && (
+                        <p>Caricamento mosse...</p>
                     )}
 
-                    {card.rarita && (
-                        <p>Rarità: {card.rarita}</p>
+                    {movesError && (
+                        <p className="rpg-error" role="alert">
+                            {movesError}
+                        </p>
                     )}
 
-                    {card.personaggio && (
-                        <p>Personaggio: {card.personaggio}</p>
+                    {battleCard?.mossaPersonalizzata && (
+                        <div className="card-preview__move">
+                            <h5>
+                                {battleCard.mossaPersonalizzata.nome}
+                            </h5>
+
+                            <p className="card-preview__damage">
+                                Danno: {battleCard.mossaPersonalizzata.danno}
+                            </p>
+                        </div>
                     )}
 
-                    <p>ID #{card.tokenId}</p>
+                    {battleCard?.mossaComune && (
+                        <div className="card-preview__move">
+                            <h5>
+                                {battleCard.mossaComune.nome}
+                            </h5>
+
+                            <p className="card-preview__effect">
+                                Effetto: {
+                                    battleCard.mossaComune.descrizione ||
+                                    'Descrizione non disponibile'
+                                }
+                            </p>
+                        </div>
+                    )}
                 </div>
             </div>
         </dialog>

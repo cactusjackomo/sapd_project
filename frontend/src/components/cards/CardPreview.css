@@ -102,3 +102,77 @@
         font-size: 9px;
     }
 }
+
+
+/* ---------- Mosse della carta ---------- */
+
+.card-preview__details {
+    width: 100%;
+    text-align: left;
+}
+
+.card-preview__moves {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 215, 0, 0.3);
+}
+
+.card-preview__moves-title {
+    margin: 0;
+    color: #ffd84a;
+    font-size: 13px;
+    line-height: 1.8;
+    text-align: left;
+}
+
+.card-preview__move {
+    padding: 14px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 215, 0, 0.2);
+    border-radius: 8px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.card-preview__move h5 {
+    margin: 0 0 10px;
+    font-size: 10px;
+    line-height: 1.8;
+    color: #ffd84a;
+}
+
+.card-preview__move p,
+.card-preview__moves > p {
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.card-preview__damage {
+    color: #ff9090;
+}
+
+.card-preview__effect {
+    color: #5ef0ff;
+}
+
+@media (max-width: 480px) {
+
+    .card-preview__move {
+        padding: 12px;
+    }
+
+    .card-preview__moves-title {
+        font-size: 11px;
+    }
+
+    .card-preview__move h5,
+    .card-preview__move p {
+        font-size: 9px;
+    }
+
+}
+
