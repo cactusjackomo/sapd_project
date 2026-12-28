@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import pacchettoImg from '../assets/pacchetto.svg';
-import './Login.css';
 import './Home.css';
 import './Packs.css';
 

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { BrowserProvider, Contract } from 'ethers';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
-import './Login.css';
 import './Home.css';
 import './Collection.css';
 
@@ -62,15 +61,9 @@ function getAttribute(attributes, traitType) {
 }
 
 function extractWalletFromUser(user) {
-    if (!user || typeof user !== 'object') return '';
-    return (
-        user.walletAddress ||
-        user.address ||
-        user.wallet ||
-        user.ethAddress ||
-        ''
-    );
+    return user?.walletAddress || '';
 }
+
 
 async function fetchMetadataFromIpfs(rawUri, timeoutMs = 8000) {
     if (!rawUri) return null;

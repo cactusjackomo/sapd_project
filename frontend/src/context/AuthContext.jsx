@@ -22,7 +22,23 @@ export function AuthProvider({ children }) {
             });
             if (!res.ok) throw new Error('Refresh fallito');
             const data = await res.json();
+
+            const userRes = await fetch(`${AUTH_URL}/me`, {
+                headers: {
+                    Authorization: `Bearer ${data.accessToken}`
+                },
+                credentials: 'include'
+            });
+
+            if (!userRes.ok) {
+                throw new Error('Recupero utente fallito');
+            }
+
+            const userData = await userRes.json();
+
             setToken(data.accessToken);
+            setUser(userData.user);
+
             return data.accessToken;
         } catch {
             setToken(null);
@@ -36,7 +52,7 @@ export function AuthProvider({ children }) {
         refreshAccessToken().finally(() => setLoading(false));
     }, [refreshAccessToken]);
 
-    // Da chiamare dopo login/registrazione con la risposta del backend
+    // Salva i dati della sessione dopo l'autenticazione tramite MetaMask
     const login = (accessToken, userData) => {
         setToken(accessToken);
         setUser(userData);
@@ -74,14 +90,7 @@ export function AuthProvider({ children }) {
         return res;
     }, [token, refreshAccessToken]);
 
-    // Se, finito il controllo iniziale, non c'è token: torna al login
-    useEffect(() => {
-        if (loading) return;
-        const publicPaths = ['/'];
-        if (!token && !publicPaths.includes(window.location.pathname)) {
-            navigate('/');
-        }
-    }, [token, loading, navigate]);
+
 
     useEffect(() => {
         if (!window.ethereum) return;

@@ -1,5 +1,4 @@
 import jwt from 'jsonwebtoken';
-import bcrypt from 'bcrypt';
 import AccountModel from '../models/AccountModel.js';
 import RefreshToken from '../models/RefreshTokenModel.js';
 import crypto from 'crypto';
@@ -81,7 +80,6 @@ export const getMe = async (req, res) => {
     try {
         const user = await AccountModel
             .findById(req.user)
-            .select('-password')
             .populate('cartePossedute'); // sostituisce gli id con i dati delle carte
 
         if (!user) {
@@ -91,7 +89,7 @@ export const getMe = async (req, res) => {
             user: {
                 id: user._id,
                 nomeUtente: user.nomeUtente,
-                email: user.email,
+                walletAddress: user.walletAddress,
                 cartePossedute: user.cartePossedute,
             }
         });
