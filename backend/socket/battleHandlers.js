@@ -1,7 +1,6 @@
 import { battleManager } from '../battle/instances.js';
 import { BattleState } from '../battle/BattleState.js';
 import * as escrow from '../services/escrowService.js';
-import { BattleConfig } from '../constants/BattleConstants.js';
 
 const SCADENZA_DEPOSITI_MS = 60000;
 const stanza = (battleId) => `battle:${battleId}`;
@@ -14,32 +13,44 @@ const messaggio = (errore) =>
         ? 'Errore del server'
         : errore.message;
 
+function estraiTokenId(carta, giocatore) {
+    const grezzo =
+        carta?.tokenId ??
+        carta?.nftTokenId ??
+        carta?.token_id ??
+        carta?.nftId ??
+        giocatore?.tokenId ??
+        null;
+
+    if (grezzo === undefined || grezzo === null) return null;
+    const normalizzato = String(grezzo).trim();
+    if (normalizzato === '' || normalizzato === 'undefined' || normalizzato === 'null') {
+        return null;
+    }
+    return normalizzato;
+}
+
+function estraiWallet(giocatore) {
+    return giocatore?.walletAddress ?? giocatore?.wallet ?? '';
+}
+
 // ---------- Dati che il browser può vedere ----------
 
-function cartaPubblica(carta, conMosse) {
-
+function cartaPubblica(carta, giocatore, conMosse) {
     const dati = {
         nome: carta.nome,
         tipo: carta.tipo,
         hp: carta.hp,
         maxHp: carta.maxHp,
         immagine: carta.immagine,
-
-        mossaComuneBloccata:
-            carta.commonMoveBlockedTurns > 0
+        tokenId: estraiTokenId(carta, giocatore),
+        mossaComuneBloccata: carta.commonMoveBlockedTurns > 0
     };
 
     if (conMosse) {
-
-        dati.mossaComuneUtilizziMassimi =
-            carta.getCommonMoveMaxUses();
-
-        dati.mossaComuneUtilizziRimanenti =
-            carta.getCommonMoveRemainingUses();
-
-        dati.mossaComuneEsaurita =
-            carta.isCommonMoveExhausted();
-
+        dati.mossaComuneUtilizziMassimi = carta.getCommonMoveMaxUses();
+        dati.mossaComuneUtilizziRimanenti = carta.getCommonMoveRemainingUses();
+        dati.mossaComuneEsaurita = carta.isCommonMoveExhausted();
         dati.mosse = carta.moves.map((mossa) => ({
             id: String(mossa._id),
             nome: mossa.nome,
@@ -62,33 +73,41 @@ export function istantanea(sessione, userId) {
     const rientroAttivo =
         !avversario.connected && sessione.reconnectionManager.hasActiveTimer(avversario.userId);
 
+    const isPlayer1 = battle.players[0]?.userId === userId;
+    let matchIdOnChain = null;
+    try {
+        matchIdOnChain = escrow.toMatchIdBytes32(battle);
+    } catch {
+        matchIdOnChain = null;
+    }
+
     return {
         battleId: battle.id,
+        matchIdOnChain,
+        role: isPlayer1 ? 'player1' : 'player2',
+        isPlayer1,
         state: battle.state,
         turnNumber: battle.turnNumber,
         currentPlayerId: battle.currentPlayerId,
-        firstPlayerId: battle.firstPlayerId,
-        coinResult: battle.coinResult,
-        coinTossStartedAt: battle.coinTossStartedAt,
-        coinTossDurationMs: BattleConfig.COIN_TOSS_DURATION_MS,
         remainingMs: inCorso ? sessione.getRemainingTime() : null,
-        initializationCompleted: sessione.initializationCompleted,
         opponentReconnectionMs: rientroAttivo
             ? sessione.reconnectionManager.getRemainingTime(avversario.userId)
             : null,
         you: {
             userId: tu.userId,
             username: tu.username,
-            coinSide: battle.players[0].userId === tu.userId ? 'HEADS' : 'TAILS',
+            walletAddress: estraiWallet(tu),
+            tokenId: estraiTokenId(tu.card, tu),
             connected: tu.connected,
-            card: cartaPubblica(tu.card, true)
+            card: cartaPubblica(tu.card, tu, true)
         },
         opponent: {
             userId: avversario.userId,
             username: avversario.username,
-            coinSide: battle.players[0].userId === avversario.userId ? 'HEADS' : 'TAILS',
+            walletAddress: estraiWallet(avversario),
+            tokenId: estraiTokenId(avversario.card, avversario),
             connected: avversario.connected,
-            card: cartaPubblica(avversario.card, false)
+            card: cartaPubblica(avversario.card, avversario, false)
         }
     };
 }
@@ -100,6 +119,7 @@ function risultatoPubblico(risultato) {
     const giocatore = (g) => ({
         userId: g.userId,
         username: g.username,
+        tokenId: g.tokenId ?? null,
         card: { nome: g.card.nome, immagine: g.card.immagine, hp: g.card.hp, maxHp: g.card.maxHp }
     });
     return {
@@ -129,39 +149,36 @@ async function concludi(io, sessione) {
     inChiusura.add(battle.id);
 
     try {
+        const risultatoFinale = battle.getFinalResult();
+
         io.in(stanza(battle.id)).emit('battle:finished', {
-            result: risultatoPubblico(battle.getFinalResult())
+            result: risultatoPubblico(risultatoFinale)
         });
 
         if (battle.state === BattleState.CANCELLED) {
-            await escrow.refund(battle);
+            const esitoRimborso = await escrow.refund(battle);
             for (const giocatore of battle.players) {
                 if (giocatore.deposited) battleManager.confirmRefund(battle.id, giocatore.userId);
             }
+            if (esitoRimborso?.mode === 'manual_cancel_required' && battle.players[0]?.userId) {
+                io.to(`user:${battle.players[0].userId}`).emit('battle:cancelRequired', esitoRimborso);
+            }
         } else {
-            await escrow.settle(battle);
-            const risultato = battleManager.confirmSettlement(battle.id);
+            const battlePerFirma = battle.winner
+                ? battle
+                : { ...battle, winner: risultatoFinale?.winner };
 
-            io.in(stanza(battle.id)).emit('battle:settled', {
-                battleId: battle.id,
-                result: risultatoPubblico(risultato),
-                simulated: escrow.simulato()
-            });
+            const claimPayload = await escrow.settle(battlePerFirma);
+            battleManager.confirmSettlement(battle.id);
+
+            if (claimPayload && risultatoFinale?.winner?.userId) {
+                io.to(`user:${risultatoFinale.winner.userId}`).emit('battle:claimReady', claimPayload);
+            }
         }
 
         battleManager.removeBattle(battle.id);
     } catch (error) {
         console.error('Chiusura battaglia non completata:', battle.id, error.message);
-        if (battle.state === BattleState.FINISHED) {
-
-            io.in(stanza(battle.id)).emit(
-                'battle:settlement-error',
-                {
-                    battleId: battle.id,
-                    message: 'Impossibile confermare il trasferimento della carta.'
-                }
-            );
-        }
     } finally {
         io.in(stanza(battle.id)).socketsLeave(stanza(battle.id));
     }
@@ -181,66 +198,11 @@ export function annullaAttesaDepositi(io, userId) {
     concludi(io, sessione);
 }
 
-async function avviaBattaglia(io, sessione) {
-
-    const { battle } = sessione;
-
-    for (const giocatore of battle.players) {
-
-        const sockets = await io
-            .in(`user:${giocatore.userId}`)
-            .fetchSockets();
-
-        if (
-            battle.state !== BattleState.IN_PROGRESS &&
-            battle.state !== BattleState.PAUSED
-        ) {
-            return;
-        }
-
-        if (sockets.length === 0 && giocatore.connected) {
-            battleManager.disconnectPlayer(
-                battle.id,
-                giocatore.userId
-            );
-        }
-    }
-
-    if (battle.isConcluded()) {
-        concludi(io, sessione);
-        return;
-    }
-
-    sessione.initializationCompleted = true;
-
-    if (battle.state === BattleState.PAUSED) {
-        inviaAdAmbi(io, sessione, 'battle:paused');
-        return;
-    }
-
-    inviaAdAmbi(io, sessione, 'battle:started');
-}
-
-
-
 // Da chiamare una volta per ogni battaglia creata: ascolta i timer e controlla i depositi
 export function registerBattleSession(io, sessione) {
-
     const id = sessione.battle.id;
 
     sessione.onEvent = (tipo, dati) => {
-
-         if (tipo === 'battleStarted') {
-            avviaBattaglia(io, sessione).catch((error) => {
-                console.error(
-                    'Errore durante l’avvio della battaglia:',
-                    error.message
-                );
-            });
-
-            return;
-        }
-
         if (tipo === 'timeout') {
             try {
                 inviaAdAmbi(io, sessione, 'battle:update', {
@@ -254,11 +216,10 @@ export function registerBattleSession(io, sessione) {
             if (dati.battleResult) concludi(io, sessione);
         }
         if (tipo === 'reconnectionExpired') {
-            concludi(io, sessione); // vittoria a tavolino o battaglia annullata
+            concludi(io, sessione);
         }
     };
 
-    // se i depositi non arrivano in tempo, la battaglia viene annullata
     const timer = setTimeout(() => {
         const corrente = battleManager.getBattle(id);
         if (corrente?.battle.state !== BattleState.WAITING_FOR_DEPOSITS) return;
@@ -289,11 +250,10 @@ function esegui(ack, operazione) {
 export function registerBattleHandlers(io, socket) {
     const { userId } = socket.data;
 
-    // Si entra (o si rientra) nella stanza della battaglia e si ottiene lo stato attuale
     socket.on('battle:join', (payload, ack) => esegui(ack, async () => {
         const sessione = battleManager.requireBattle(payload?.battleId);
         const { battle } = sessione;
-        const giocatore = battle.getPlayer(userId); // errore se non partecipi
+        const giocatore = battle.getPlayer(userId);
         socket.join(stanza(battle.id));
 
         if (battle.state === BattleState.PAUSED && !giocatore.connected) {
@@ -308,7 +268,6 @@ export function registerBattleHandlers(io, socket) {
         return { snapshot: istantanea(sessione, userId) };
     }));
 
-    // "Sono pronto": conferma il deposito della carta; con entrambi pronti la battaglia parte
     socket.on('battle:ready', (payload, ack) => esegui(ack, async () => {
         const sessione = battleManager.requireBattle(payload?.battleId);
         const { battle } = sessione;
@@ -321,7 +280,7 @@ export function registerBattleHandlers(io, socket) {
                 const esito = battleManager.confirmDeposit(battle.id, userId);
                 if (esito.bothDeposited) {
                     battleManager.startBattle(battle.id);
-                    inviaAdAmbi(io, sessione, 'battle:coin-toss');
+                    inviaAdAmbi(io, sessione, 'battle:started');
                 }
             }
         }
@@ -353,7 +312,6 @@ export function registerBattleHandlers(io, socket) {
         return {};
     }));
 
-    // Chiusa l'ultima scheda: la battaglia in corso si sospende e parte il tempo di riconnessione
     socket.on('disconnect', async () => {
         const rimasti = await io.in(`user:${userId}`).fetchSockets();
         if (rimasti.length > 0) return;
@@ -362,7 +320,6 @@ export function registerBattleHandlers(io, socket) {
         if (!sessione) return;
         const { battle } = sessione;
 
-        // durante l'attesa dei depositi decide la scadenza dei 60 secondi
         if (battle.state !== BattleState.IN_PROGRESS && battle.state !== BattleState.PAUSED) return;
 
         try {
