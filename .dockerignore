@@ -1,3 +1,26 @@
+# Dipendenze
 **/node_modules
+
+# Variabili d'ambiente e credenziali
 **/.env
+**/.env.*
+
+# Versionamento
 .git
+
+# Configurazioni IDE
+.idea
+.vscode
+
+# File generati
+**/dist
+**/coverage
+**/cache
+**/artifacts
+
+# Log
+**/*.log
+
+# File non necessari al backend
+frontend/
+docs/

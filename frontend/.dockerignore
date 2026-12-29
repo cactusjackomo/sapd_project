@@ -1,2 +1,20 @@
+# Dipendenze
 node_modules
+
+# Variabili d'ambiente
 .env
+.env.*
+
+# Versionamento
+.git
+
+# Configurazioni IDE
+.idea
+.vscode
+
+# File generati
+dist
+coverage
+
+# Log
+*.log

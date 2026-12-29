@@ -3,4 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-CMD ["npm", "run", "dev", "--", "--host"]
+RUN chown -R node:node /app
+EXPOSE 5173
+USER node
+CMD ["npm", "run", "dev", "--", "--host", "--strictPort"]
