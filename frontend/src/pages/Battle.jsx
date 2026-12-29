@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import CoinToss from '../components/cards/CoinToss.jsx';
+import BattleResult from '../components/BattleResult.jsx';
 import { socket } from '../socket.js';
 import './Battle.css';
 
@@ -27,6 +28,7 @@ export default function Battle() {
     const [stato, setStato] = useState(null); // stato della battaglia inviato dal server
     const [log, setLog] = useState([]);
     const [risultato, setRisultato] = useState(null);
+    const [settlement, setSettlement] = useState(null);
     const [errore, setErrore] = useState('');
     const [scadenza, setScadenza] = useState(null); // quando scade il turno (orologio del browser)
     const [secondi, setSecondi] = useState(null);
@@ -85,7 +87,29 @@ export default function Battle() {
             aggiungiLog('La battaglia riprende');
             applica(dati.snapshot);
         };
-        const onFinished = (dati) => setRisultato(dati.result);
+        const onFinished = (dati) => {
+            setRisultato(dati.result);
+            setSettlement({
+                status: 'pending'
+            });
+        };
+
+        const onSettled = (dati) => {
+            if (dati.battleId !== battleId) return;
+            setSettlement({
+                status: 'completed',
+                simulated: dati.simulated
+            });
+        };
+
+        const onSettlementError = (dati) => {
+            if (dati.battleId !== battleId) return;
+
+            setSettlement({
+                status: 'error',
+                message: dati.message
+            });
+        };
 
         const entra = () => {
             socket.emit('battle:join', { battleId }, (rispostaJoin) => {
@@ -108,6 +132,8 @@ export default function Battle() {
         socket.on('battle:paused', onPaused);
         socket.on('battle:resumed', onResumed);
         socket.on('battle:finished', onFinished);
+        socket.on('battle:settled', onSettled);
+        socket.on('battle:settlement-error',onSettlementError);
         socket.on('connect', entra);
         entra();
 
@@ -118,6 +144,8 @@ export default function Battle() {
             socket.off('battle:paused', onPaused);
             socket.off('battle:resumed', onResumed);
             socket.off('battle:finished', onFinished);
+            socket.off('battle:settled', onSettled);
+            socket.off('battle:settlement-error', onSettlementError);
             socket.off('connect', entra);
         };
     }, [battleId, applica, aggiungiLog]);
@@ -199,6 +227,19 @@ export default function Battle() {
         );
     };
 
+    if (risultato) {
+        return (
+            <BattleResult
+                key={battleId}
+                risultato={risultato}
+                settlement={settlement}
+                urlCarta={urlCarta}
+                onClose={tornaAlMenu}
+            />
+        );
+    }
+
+
     const miaImmagine = urlCarta(you.card);
     const immagineAvversario = urlCarta(opponent.card);
     const mioTurno =
@@ -210,13 +251,54 @@ export default function Battle() {
     if (stato.state === 'WAITING_FOR_DEPOSITS') testoStato = "In attesa dell'avversario...";
     if (stato.state === 'IN_PROGRESS') {
         testoStato = mioTurno ? 'Tocca a te!' : `Tocca a ${opponent.username}`;
-        if (secondi !== null) testoStato += ` (${secondi}s)`;
     }
     if (stato.state === 'PAUSED') testoStato = "L'avversario è disconnesso: attendo il rientro";
 
     return (
         <div className="battle-container">
-            <div className="battle-status">{testoStato}</div>
+            <div className={`battle-status ${
+                stato.state === 'IN_PROGRESS'
+                    ? mioTurno
+                        ? 'battle-status--player'
+                        : 'battle-status--enemy'
+                    : ''
+            }`}>
+
+                <p className="battle-status__text">
+                    {testoStato}
+                </p>
+
+                {stato.state === 'IN_PROGRESS' &&
+                    stato.initializationCompleted === true &&
+                    scadenza !== null &&
+                    secondi !== null && (
+
+                    <>
+                        <span className={`battle-status__timer ${
+                            secondi <= 5
+                                ? 'battle-status__timer--danger'
+                                : ''
+                        }`}>
+                            {String(Math.floor(secondi / 60)).padStart(2, '0')}:
+                            {String(secondi % 60).padStart(2, '0')}
+                        </span>
+
+                        <div className="battle-status__track">
+                            <div
+                                className={`battle-status__fill ${
+                                    secondi <= 5
+                                        ? 'battle-status__fill--danger'
+                                        : ''
+                                }`}
+                                style={{
+                                    width: `${Math.min(100, Math.max(0, secondi / 30 * 100))}%`
+                                }}
+                            />
+                        </div>
+                    </>
+                )}
+
+            </div>
 
             <div className="fighter-zone enemy">
 
@@ -305,23 +387,27 @@ export default function Battle() {
                 )}
             </div>
 
-            <div className="battle-log">
-                {errore && <p className="battle-errore">{errore}</p>}
-                {log.slice(-4).map((riga, i) => <p key={i}>{riga}</p>)}
-            </div>
+           <div className="battle-log">
 
-            {risultato && (
-                <div className="battle-result">
-                    <h2>
-                        {risultato.state === 'CANCELLED'
-                            ? 'Partita annullata'
-                            : risultato.winner.userId === you.userId ? 'Hai vinto!' : 'Hai perso'}
-                    </h2>
-                    <p>Motivo: {MOTIVI[risultato.reason] ?? risultato.reason}</p>
-                    <p className="battle-nota">Modalità prova: nessuna carta è stata trasferita.</p>
-                    <button onClick={tornaAlMenu}>Torna al menu</button>
+                <h3 className="battle-log__title">
+                    Registro battaglia
+                </h3>
+
+                <div className="battle-log__content">
+
+                    {errore && (
+                        <p className="battle-errore">
+                            {errore}
+                        </p>
+                    )}
+
+                    {log.slice(-4).map((riga, i) => (
+                        <p key={i}>{riga}</p>
+                    ))}
+
                 </div>
-            )}
+
+            </div>
         </div>
     );
 }

@@ -1,0 +1,452 @@
+/* ---------- Contenitore principale ---------- */
+
+.rpg-login.battle-end {
+    height: 100dvh;
+    padding: clamp(8px, 1.5dvh, 20px)
+             clamp(12px, 4vw, 40px);
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.battle-end__content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(100%, 1100px);
+    margin: auto;
+    gap: clamp(8px, 1.5dvh, 16px);
+    text-align: center;
+    flex-shrink: 0;
+    --result-card-height: clamp(100px, 30dvh, 280px);
+}
+
+/* ---------- Disposizione giocatori ---------- */
+
+.battle-end__players {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    align-items: stretch;
+
+    width: 100%;
+    gap: clamp(12px, 3vw, 32px);
+}
+
+
+/* ---------- Riquadro comune ---------- */
+
+.battle-end__panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    min-width: 0;
+    gap: clamp(8px, 1.5dvh, 16px);
+    padding: clamp(12px, 2vw, 24px);
+
+    background: linear-gradient(
+        180deg,
+        #202852,
+        #10142d
+    );
+
+    border: 3px solid;
+    border-radius: 8px;
+
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+
+/* ---------- Vincitore ---------- */
+
+.battle-end__panel--winner {
+    border-color: #d4af37;
+
+    box-shadow:
+        0 6px 20px rgba(0, 0, 0, 0.5),
+        0 0 20px rgba(212, 175, 55, 0.2);
+}
+
+.battle-end__panel--winner h2 {
+    color: #ffd700;
+}
+
+
+/* ---------- Sconfitto ---------- */
+
+.battle-end__panel--loser {
+    border-color: #c0392b;
+}
+
+.battle-end__panel--loser h2 {
+    color: #ff6b6b;
+}
+
+
+/* ---------- Intestazioni ---------- */
+
+.battle-end__panel h2 {
+    margin: 0;
+
+    font-size: clamp(12px, 2.5vw, 24px);
+    line-height: 1.5;
+}
+
+.battle-end__username {
+    margin: 0;
+
+    color: #ffffff;
+    font-size: clamp(9px, 1.5vw, 14px);
+    line-height: 1.8;
+
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Contenitore delle carte ---------- */
+
+.battle-end__cards {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    gap: clamp(8px, 1.5vw, 20px);
+
+    flex: 1;
+}
+
+
+/* ---------- Spazio riservato alla carta ---------- */
+
+.battle-end__card-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 0 1 180px;
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+}
+
+
+/* ---------- Immagine della carta ---------- */
+
+.battle-end__card {
+    display: block;
+    width: 100%;
+    height: var(--result-card-height);
+    object-fit: contain;
+    filter: drop-shadow(
+        0 6px 10px rgba(0, 0, 0, 0.5)
+    );
+}
+
+
+/* ---------- Nome della carta ---------- */
+
+.battle-end__card-slot p {
+    margin: 0;
+
+    color: #dce0eb;
+    font-size: clamp(8px, 1.2vw, 12px);
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Titolo schermata finale ---------- */
+
+.battle-end .rpg-title {
+    margin: 0;
+}
+
+.battle-end .rpg-title__main {
+    margin: 0;
+
+    font-size: clamp(14px, 3vw, 32px);
+    line-height: 1.5;
+}
+
+.battle-end .rpg-title__sub {
+    margin: 8px 0 0;
+
+    font-size: clamp(10px, 1.5vw, 16px);
+    line-height: 1.5;
+}
+
+/* ---------- Motivazione ---------- */
+
+.battle-end__reason {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    width: min(100%, 650px);
+
+    gap: 12px;
+    padding: clamp(12px, 2vw, 20px);
+
+    background: rgba(15, 18, 30, 0.9);
+
+    border: 1px solid #8c7853;
+    border-radius: 8px;
+}
+
+.battle-end__reason h3 {
+    margin: 0;
+
+    color: #d4af37;
+    font-size: clamp(10px, 1.5vw, 14px);
+
+    text-transform: uppercase;
+}
+
+.battle-end__reason p {
+    margin: 0;
+
+    color: #ffffff;
+    font-size: clamp(9px, 1.4vw, 12px);
+    line-height: 1.8;
+
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Stato del trasferimento ---------- */
+
+.battle-end__transfer-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-height: 32px;
+
+    color: #ffd700;
+    font-size: clamp(9px, 1.4vw, 13px);
+    line-height: 1.8;
+}
+
+.battle-end__transfer-status p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.battle-end__transfer-status .battle-end__error {
+    color: #ff6b6b;
+}
+
+/* ---------- Ritorno al menu ---------- */
+
+.battle-end .battle-end__menu {
+    width: min(100%, 320px);
+    min-height: 44px;
+
+    margin: 0;
+    padding: 14px 20px;
+
+    font-size: clamp(10px, 1.5vw, 13px);
+    line-height: 1.5;
+
+    flex-shrink: 0;
+}
+
+.battle-end .battle-end__menu:disabled {
+    opacity: 0.45;
+
+    filter: grayscale(100%);
+    cursor: not-allowed;
+
+    transform: none;
+    box-shadow: none;
+}
+
+.battle-end__transfer-status .battle-end__success {
+    color: #2ecc71;
+}
+
+/* ---------- Destinazione carta conquistata ---------- */
+
+.battle-end__destination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: var(--result-card-height);
+    border: 2px dashed rgba(212, 175, 55, 0.5);
+    border-radius: 8px;
+    background: rgba(212, 175, 55, 0.05);
+}
+
+.battle-end__destination > span {
+    color: #d4af37;
+    font-size: clamp(18px, 3vw, 32px);
+}
+
+.battle-end__destination--received {
+    border-color: transparent;
+    background: transparent;
+}
+
+
+/* ---------- Carta dello sconfitto ---------- */
+
+.battle-end__loser-card {
+    position: relative;
+    width: 100%;
+}
+
+.battle-end__lost-label {
+    position: absolute;
+    inset: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #ff6b6b;
+    font-size: clamp(9px, 1.4vw, 14px);
+    line-height: 1.6;
+}
+
+
+/* ---------- Carta durante il trasferimento ---------- */
+
+.battle-end__flying-card {
+    z-index: 10000;
+
+    object-fit: contain;
+
+    filter: drop-shadow(
+        0 0 18px rgba(255, 215, 0, 0.8)
+    );
+
+    will-change: transform;
+}
+
+
+/* ========================================
+   RESPONSIVE DESIGN
+   ======================================== */
+
+
+/* ---------- Tablet ---------- */
+
+@media (max-width: 1024px) {
+
+    .battle-end__content {
+        --result-card-height: clamp(100px, 28dvh, 240px);
+    }
+
+    .battle-end__players {
+        gap: 16px;
+    }
+
+    .battle-end__panel {
+        padding: 14px;
+    }
+}
+
+
+/* ---------- Smartphone ---------- */
+
+@media (max-width: 600px) {
+
+    .battle-end__content {
+        --result-card-height: clamp(90px, 22dvh, 180px);
+
+        gap: 12px;
+    }
+
+    .battle-end__players {
+        gap: 10px;
+    }
+
+    .battle-end__panel {
+        padding: 12px 8px;
+        border-width: 2px;
+        gap: 10px;
+    }
+
+    .battle-end__panel h2 {
+        font-size: clamp(10px, 3vw, 14px);
+    }
+
+    .battle-end__cards {
+        gap: 6px;
+    }
+
+    .battle-end__card-slot {
+        gap: 6px;
+    }
+
+    .battle-end__card-slot p {
+        font-size: 8px;
+    }
+
+    .battle-end__reason {
+        padding: 12px;
+        gap: 8px;
+    }
+}
+
+
+/* ---------- Schermi bassi ---------- */
+
+@media (max-height: 750px) {
+
+    .battle-end__content {
+        --result-card-height: clamp(80px, 24dvh, 200px);
+
+        gap: 8px;
+    }
+
+    .battle-end__panel {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .battle-end__reason {
+        padding: 8px;
+        gap: 6px;
+    }
+
+    .battle-end__transfer-status {
+        min-height: 24px;
+    }
+
+    .battle-end .battle-end__menu {
+        padding: 10px 16px;
+    }
+}
+
+
+/* ---------- Schermi particolarmente bassi ---------- */
+
+@media (max-height: 500px) {
+
+    .battle-end__content {
+        --result-card-height: clamp(60px, 20dvh, 100px);
+
+        gap: 6px;
+    }
+
+    .battle-end .rpg-title__main {
+        font-size: 14px;
+    }
+
+    .battle-end .rpg-title__sub {
+        font-size: 10px;
+    }
+
+    .battle-end__panel {
+        padding: 6px;
+        gap: 6px;
+    }
+
+    .battle-end__panel h2 {
+        font-size: 12px;
+    }
+}

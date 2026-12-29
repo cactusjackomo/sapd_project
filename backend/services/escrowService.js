@@ -1,7 +1,7 @@
 import ErroreGiocatore from '../utils/ErroreGiocatore.js';
 
 // Le variabili d'ambiente si leggono al momento dell'uso, non all'avvio del modulo
-const simulato = () => process.env.DEPOSIT_MODE === 'simulated';
+export const simulato = () => process.env.DEPOSIT_MODE === 'simulated';
 
 export function assertEscrowConfig() {
     if (simulato() && process.env.NODE_ENV === 'production') {

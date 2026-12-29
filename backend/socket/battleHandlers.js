@@ -140,12 +140,28 @@ async function concludi(io, sessione) {
             }
         } else {
             await escrow.settle(battle);
-            battleManager.confirmSettlement(battle.id);
+            const risultato = battleManager.confirmSettlement(battle.id);
+
+            io.in(stanza(battle.id)).emit('battle:settled', {
+                battleId: battle.id,
+                result: risultatoPubblico(risultato),
+                simulated: escrow.simulato()
+            });
         }
 
         battleManager.removeBattle(battle.id);
     } catch (error) {
         console.error('Chiusura battaglia non completata:', battle.id, error.message);
+        if (battle.state === BattleState.FINISHED) {
+
+            io.in(stanza(battle.id)).emit(
+                'battle:settlement-error',
+                {
+                    battleId: battle.id,
+                    message: 'Impossibile confermare il trasferimento della carta.'
+                }
+            );
+        }
     } finally {
         io.in(stanza(battle.id)).socketsLeave(stanza(battle.id));
     }
