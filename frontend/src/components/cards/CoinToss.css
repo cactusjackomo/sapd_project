@@ -1,0 +1,197 @@
+/* ---------- Contenitore principale ---------- */
+
+.coin-toss {
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: clamp(16px, 4vw, 40px);
+}
+
+.coin-toss__content {
+    position: relative;
+    z-index: 2;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    width: min(100%, 900px);
+    margin: auto;
+    gap: clamp(16px, 3vw, 32px);
+
+    text-align: center;
+}
+
+
+/* ---------- Giocatori ---------- */
+
+.coin-toss__players {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+
+    width: min(100%, 650px);
+    gap: clamp(10px, 3vw, 24px);
+}
+
+.coin-toss__player {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    gap: 16px;
+    min-width: 0;
+    padding: clamp(12px, 3vw, 24px);
+
+    background: linear-gradient(
+        180deg,
+        #202852,
+        #10142d
+    );
+
+    border: 3px solid #d4af37;
+    border-radius: 6px;
+
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+}
+
+.coin-toss__player p {
+    margin: 0;
+    font-size: clamp(9px, 1.7vw, 14px);
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.coin-toss__player span {
+    color: #ffd700;
+    font-size: clamp(10px, 2vw, 16px);
+    line-height: 1.5;
+}
+
+.coin-toss__vs {
+    color: #ffffff;
+    font-size: clamp(12px, 2.5vw, 22px);
+}
+
+
+/* ---------- Animazione moneta ---------- */
+
+.coin-toss__video {
+    display: block;
+
+    width: min(100%, 400px);
+    height: clamp(160px, 40dvh, 360px);
+
+    object-fit: contain;
+    flex-shrink: 0;
+
+    background: transparent;
+}
+
+
+/* ---------- Risultato ---------- */
+
+.coin-toss__result {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 16px;
+    min-height: 90px;
+    width: 100%;
+}
+
+.coin-toss__result h2 {
+    margin: 0;
+
+    color: #ffd700;
+    font-size: clamp(14px, 3vw, 24px);
+    line-height: 1.6;
+
+    text-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+
+    animation: coin-result-appear 0.4s ease-out;
+}
+
+.coin-toss__result p {
+    margin: 0;
+
+    color: #ffffff;
+    font-size: clamp(9px, 1.8vw, 13px);
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+
+/* ---------- Animazioni ---------- */
+
+@keyframes coin-result-appear {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* ---------- Smartphone ---------- */
+
+@media (max-width: 480px) {
+
+    .coin-toss__content {
+        gap: 20px;
+    }
+
+    .coin-toss__players {
+        gap: 8px;
+    }
+
+    .coin-toss__player {
+        padding: 14px 8px;
+        gap: 10px;
+        border-width: 2px;
+    }
+
+    .coin-toss__video {
+        width: min(100%, 280px);
+        height: clamp(140px, 35dvh, 260px);
+    }
+
+    .coin-toss__result {
+        min-height: 80px;
+    }
+}
+
+
+/* ---------- Schermi con altezza ridotta ---------- */
+
+@media (max-height: 650px) {
+
+    .coin-toss__content {
+        gap: 16px;
+    }
+
+    .coin-toss__video {
+        height: clamp(120px, 30dvh, 220px);
+    }
+
+    .coin-toss__player {
+        padding: 12px;
+        gap: 10px;
+    }
+}
+
+
+/* ---------- Accessibilità ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .coin-toss__result h2 {
+        animation: none;
+    }
+}

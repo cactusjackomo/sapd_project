@@ -18,16 +18,36 @@ export default class BattleSession {
         this.turnManager = new TurnManager(turnDuration);
         this.reconnectionManager = new ReconnectionManager(reconnectionDuration);
         this.onEvent = null; // chi ascolta gli eventi nati dai timer (turno scaduto, riconnessione scaduta)
+        this.coinTossTimer = null;
+        this.initializationCompleted = false;
     }
 
 
     start() {
 
         const coinResult = this.battle.tossCoin();
-        const deadline = this.startTurnTimer();
+
+        this.coinTossTimer = setTimeout(() => {
+
+            this.coinTossTimer = null;
+
+            if (this.battle.state !== BattleState.COIN_TOSS) {
+                return;
+            }
+
+            const result = this.battle.startBattle();
+            const deadline = this.startTurnTimer();
+
+            this.emitEvent('battleStarted', {
+                ...result,
+                deadline
+            });
+
+        }, BattleConfig.COIN_TOSS_DURATION_MS);
+
         return {
             ...coinResult,
-            deadline
+            deadline: null
         };
     }
 
@@ -50,6 +70,12 @@ export default class BattleSession {
 
 
     executeMove(userId, moveId, expectedTurnNumber) {
+
+        if (!this.initializationCompleted) {
+            throw new Error(
+                'La fase iniziale della battaglia non è ancora terminata'
+            );
+}
 
         if (this.battle.state !== BattleState.IN_PROGRESS) {
             throw new Error('La battaglia non è in corso');
@@ -119,6 +145,12 @@ export default class BattleSession {
 
     surrender(userId) {
 
+        if (!this.initializationCompleted) {
+            throw new Error(
+                'La fase iniziale della battaglia non è ancora terminata'
+            );
+        }
+
         if(
             this.battle.state !== BattleState.IN_PROGRESS &&
             this.battle.state !== BattleState.PAUSED
@@ -161,6 +193,12 @@ export default class BattleSession {
 
 
     stop() {
+
+        if (this.coinTossTimer !== null) {
+            clearTimeout(this.coinTossTimer);
+            this.coinTossTimer = null;
+        }
+
         this.turnManager.stop();
         this.reconnectionManager.stopAll();
     }

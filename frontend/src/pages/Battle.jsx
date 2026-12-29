@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import CoinToss from '../components/cards/CoinToss.jsx';
 import { socket } from '../socket.js';
 import './Battle.css';
+
 
 const MOTIVI = {
     KNOCKOUT: 'carta sconfitta',
@@ -36,7 +38,9 @@ export default function Battle() {
     const applica = useCallback((nuovo) => {
         setStato(nuovo);
         setScadenza(
-            nuovo.state === 'IN_PROGRESS' && nuovo.remainingMs != null
+            nuovo.initializationCompleted === true &&
+            nuovo.state === 'IN_PROGRESS' &&
+            nuovo.remainingMs != null
                 ? Date.now() + nuovo.remainingMs
                 : null
         );
@@ -49,6 +53,10 @@ export default function Battle() {
     // Entra nella stanza e segnala "pronto"; si ripete se la connessione cade e torna
     useEffect(() => {
         const nomeDi = (snap, userId) => (snap.you.userId === userId ? snap.you : snap.opponent).username;
+
+        const onCoinToss = (dati) => {
+            applica(dati.snapshot);
+        };
 
         const onStarted = (dati) => {
             aggiungiLog('La battaglia ha inizio!');
@@ -94,6 +102,7 @@ export default function Battle() {
             });
         };
 
+        socket.on('battle:coin-toss', onCoinToss);
         socket.on('battle:started', onStarted);
         socket.on('battle:update', onUpdate);
         socket.on('battle:paused', onPaused);
@@ -103,6 +112,7 @@ export default function Battle() {
         entra();
 
         return () => {
+            socket.off('battle:coin-toss', onCoinToss);
             socket.off('battle:started', onStarted);
             socket.off('battle:update', onUpdate);
             socket.off('battle:paused', onPaused);
@@ -161,6 +171,23 @@ export default function Battle() {
         );
     }
 
+    if (
+        !risultato &&
+        stato.coinResult &&
+        (
+            stato.state === 'COIN_TOSS' ||
+            stato.initializationCompleted === false
+        )
+    ) {
+        return (
+            <CoinToss
+                key={battleId}
+                snapshot={stato}
+            />
+        );
+    }
+
+
     const { you, opponent } = stato;
     const urlCarta = (carta) => {
         const immagine = carta.immagine
@@ -174,7 +201,10 @@ export default function Battle() {
 
     const miaImmagine = urlCarta(you.card);
     const immagineAvversario = urlCarta(opponent.card);
-    const mioTurno = stato.state === 'IN_PROGRESS' && stato.currentPlayerId === you.userId;
+    const mioTurno =
+    stato.initializationCompleted === true &&
+    stato.state === 'IN_PROGRESS' &&
+    stato.currentPlayerId === you.userId;
 
     let testoStato = '';
     if (stato.state === 'WAITING_FOR_DEPOSITS') testoStato = "In attesa dell'avversario...";

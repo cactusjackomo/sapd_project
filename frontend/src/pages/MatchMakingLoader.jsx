@@ -9,39 +9,47 @@ export default function MatchmakingLoader() {
     const { state } = useLocation();
     const selectedCard = state?.selectedCard;
     const tokenId = selectedCard?.tokenId;
+    const catalogId = selectedCard?.catalogId;
 
     const [stato, setStato] = useState('searching'); // searching | cancelled | error
     const [errore, setErrore] = useState('');
 
     useEffect(() => {
-        if (!tokenId) return;
+        if (!tokenId || !catalogId) return;
 
         let trovata = false;
+        let attivo = true;
 
         const onFound = (dati) => {
+            if (!attivo) return;
+
             trovata = true;
             navigate(`/battle/${dati.battleId}`, { replace: true });
         };
-        const onFinished = () => setStato('cancelled');
+        const onFinished = () => {
+            if (!attivo) return;
+            setStato('cancelled');
+        }
 
         socket.on('match:found', onFound);
         socket.on('battle:finished', onFinished);
 
         socket.emit('matchmaking:join', { tokenId }, (risposta) => {
-            if (risposta?.ok || risposta?.cancelled) return;
+            if (!attivo || risposta?.ok || risposta?.cancelled) return;
             setErrore(risposta?.message || 'Impossibile avviare la ricerca');
             setStato('error');
         });
 
         return () => {
+            attivo = false;
             socket.off('match:found', onFound);
             socket.off('battle:finished', onFinished);
             // uscendo dalla pagina senza aver trovato un avversario, la ricerca viene annullata
             if (!trovata) socket.emit('matchmaking:cancel');
         };
-    }, [tokenId, navigate]);
+    }, [tokenId, catalogId, navigate]);
 
-    if (!tokenId || !selectedCard?.catalogId) {
+    if (!tokenId || !catalogId) {
         return <Navigate to="/select-card" replace />;
     }
 

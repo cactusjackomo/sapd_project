@@ -39,7 +39,7 @@ function annunciaPartite(io) {
             }
         }
     } catch (error) {
-        console.error('Errore durante il matchmaking:', error.message);
+        console.error('Errore durante il matchmaking:', error);
     }
 }
 

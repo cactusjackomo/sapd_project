@@ -34,6 +34,8 @@ export default class Battle {
         this.createdAt = new Date();
         this.finishedAt = null;
         this.firstPlayerId = null;
+        this.coinResult = null;
+        this.coinTossStartedAt = null;
         this.settledAt = null;
        this.refundedAt = null;
     }
@@ -175,21 +177,51 @@ tossCoin(){
         );
     }
 
+    if (this.coinResult !== null) {
+        throw new Error('La moneta è già stata lanciata');
+    }
+
     const randomIndex = randomInt(0, 2);
     const firstPlayer = this.players[randomIndex];
     
+    this.coinResult = randomIndex === 0 ? 'HEADS' : 'TAILS';
     this.firstPlayerId = firstPlayer.userId;
-    this.currentPlayerId = firstPlayer.userId;
+    this.coinTossStartedAt = Date.now();
 
+    return {
+        coinResult: this.coinResult,
+        firstPlayerId: firstPlayer.userId,
+        username: firstPlayer.username,
+        coinTossStartedAt: this.coinTossStartedAt
+    };
+}
+
+startBattle() {
+    
+    if (this.state !== BattleState.COIN_TOSS) {
+        throw new Error('La battaglia non può essere avviata');
+    }
+
+    if (this.coinResult === null || this.firstPlayerId === null) {
+        throw new Error('Il lancio della moneta non è stato effettuato');
+    }
+
+    if (Date.now() - this.coinTossStartedAt < BattleConfig.COIN_TOSS_DURATION_MS) {
+        throw new Error('La fase introduttiva non è ancora terminata');
+    }
+
+    this.currentPlayerId = this.firstPlayerId;
     this.turnNumber = 1;
     this.state = BattleState.IN_PROGRESS;
 
     return {
-        firstPlayerId: firstPlayer.userId,
-        username: firstPlayer.username,
+        firstPlayerId: this.firstPlayerId,
+        username: this.getCurrentPlayer().username,
         turnNumber: this.turnNumber
     };
 }
+
+
 
 //IN_PROGRESS state
 isPlayerTurn(userId) {

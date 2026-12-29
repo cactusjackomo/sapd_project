@@ -8,6 +8,7 @@ export const BattleFinishReasons = Object.freeze({
 });
 
 export const BattleConfig = Object.freeze({
+    COIN_TOSS_DURATION_MS: 5500,
     TURN_DURATION_MS: 30000, //30 secondi
     MAX_CONSECUTIVE_TIMEOUTS: 3,
     RECONNECTION_DURATION_MS: 60000,

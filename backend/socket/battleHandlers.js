@@ -1,6 +1,7 @@
 import { battleManager } from '../battle/instances.js';
 import { BattleState } from '../battle/BattleState.js';
 import * as escrow from '../services/escrowService.js';
+import { BattleConfig } from '../constants/BattleConstants.js';
 
 const SCADENZA_DEPOSITI_MS = 60000;
 const stanza = (battleId) => `battle:${battleId}`;
@@ -66,19 +67,26 @@ export function istantanea(sessione, userId) {
         state: battle.state,
         turnNumber: battle.turnNumber,
         currentPlayerId: battle.currentPlayerId,
+        firstPlayerId: battle.firstPlayerId,
+        coinResult: battle.coinResult,
+        coinTossStartedAt: battle.coinTossStartedAt,
+        coinTossDurationMs: BattleConfig.COIN_TOSS_DURATION_MS,
         remainingMs: inCorso ? sessione.getRemainingTime() : null,
+        initializationCompleted: sessione.initializationCompleted,
         opponentReconnectionMs: rientroAttivo
             ? sessione.reconnectionManager.getRemainingTime(avversario.userId)
             : null,
         you: {
             userId: tu.userId,
             username: tu.username,
+            coinSide: battle.players[0].userId === tu.userId ? 'HEADS' : 'TAILS',
             connected: tu.connected,
             card: cartaPubblica(tu.card, true)
         },
         opponent: {
             userId: avversario.userId,
             username: avversario.username,
+            coinSide: battle.players[0].userId === avversario.userId ? 'HEADS' : 'TAILS',
             connected: avversario.connected,
             card: cartaPubblica(avversario.card, false)
         }
@@ -157,11 +165,66 @@ export function annullaAttesaDepositi(io, userId) {
     concludi(io, sessione);
 }
 
+async function avviaBattaglia(io, sessione) {
+
+    const { battle } = sessione;
+
+    for (const giocatore of battle.players) {
+
+        const sockets = await io
+            .in(`user:${giocatore.userId}`)
+            .fetchSockets();
+
+        if (
+            battle.state !== BattleState.IN_PROGRESS &&
+            battle.state !== BattleState.PAUSED
+        ) {
+            return;
+        }
+
+        if (sockets.length === 0 && giocatore.connected) {
+            battleManager.disconnectPlayer(
+                battle.id,
+                giocatore.userId
+            );
+        }
+    }
+
+    if (battle.isConcluded()) {
+        concludi(io, sessione);
+        return;
+    }
+
+    sessione.initializationCompleted = true;
+
+    if (battle.state === BattleState.PAUSED) {
+        inviaAdAmbi(io, sessione, 'battle:paused');
+        return;
+    }
+
+    inviaAdAmbi(io, sessione, 'battle:started');
+}
+
+
+
 // Da chiamare una volta per ogni battaglia creata: ascolta i timer e controlla i depositi
 export function registerBattleSession(io, sessione) {
+
     const id = sessione.battle.id;
 
     sessione.onEvent = (tipo, dati) => {
+
+         if (tipo === 'battleStarted') {
+            avviaBattaglia(io, sessione).catch((error) => {
+                console.error(
+                    'Errore durante l’avvio della battaglia:',
+                    error.message
+                );
+            });
+
+            return;
+        }
+
         if (tipo === 'timeout') {
             try {
                 inviaAdAmbi(io, sessione, 'battle:update', {
@@ -242,7 +305,7 @@ export function registerBattleHandlers(io, socket) {
                 const esito = battleManager.confirmDeposit(battle.id, userId);
                 if (esito.bothDeposited) {
                     battleManager.startBattle(battle.id);
-                    inviaAdAmbi(io, sessione, 'battle:started');
+                    inviaAdAmbi(io, sessione, 'battle:coin-toss');
                 }
             }
         }

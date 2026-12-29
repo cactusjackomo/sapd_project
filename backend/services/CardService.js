@@ -1,7 +1,6 @@
 import Card from '../models/CardModel.js';
 import '../models/MoveModel.js';
 
-console.log('CARDSERVICE CARICATO:', import.meta.url);
 
 class CardService {
 
@@ -17,14 +16,6 @@ class CardService {
         if (card.mossaComune) {
             data.mossaComune._id = card.mossaComune._id.toString();
         }
-
-        console.log('1 - CardService:', {
-            carta: data.nome,
-            personale: data.mossaPersonalizzata._id,
-            comune: data.mossaComune._id,
-            tipoPersonale: typeof data.mossaPersonalizzata._id,
-            tipoComune: typeof data.mossaComune._id
-});
 
         return data;
     }
@@ -44,9 +35,7 @@ class CardService {
     }
 
     async getAllCards() {
-
-        console.log('GET ALL CARDS CHIAMATO');
-
+        
         const cards = await Card.find()
             .populate('mossaPersonalizzata')
             .populate('mossaComune');
