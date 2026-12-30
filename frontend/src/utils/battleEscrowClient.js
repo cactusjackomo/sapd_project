@@ -14,6 +14,8 @@ const ESCROW_ABI = [
     'function joinMatch(bytes32 matchId, uint256 tokenId2) external',
     'function cancelMatch(bytes32 matchId) external',
     'function settle(bytes32 matchId, address winner, uint256 deadline, bytes calldata signature) external',
+    'function refundMatch(bytes32 matchId) external',
+    'function refundTime(bytes32) view returns (uint256)',
     'function matches(bytes32) view returns (address player1, address player2, uint256 tokenId1, uint256 tokenId2, bool isLocked)'
 ];
 
@@ -75,13 +77,70 @@ export async function getEscrowMatch(matchId, escrowAddress = import.meta.env.VI
     };
 }
 
+// Il browser ricorda i match con un deposito, per poter recuperare la carta anche dopo un riavvio
+const chiaveDepositi = (wallet) => `escrow-depositi:${wallet.toLowerCase()}`;
+
+function leggiDepositi(wallet) {
+    try {
+        return JSON.parse(localStorage.getItem(chiaveDepositi(wallet))) || [];
+    } catch {
+        return [];
+    }
+}
+
+function salvaDepositi(wallet, lista) {
+    try {
+        localStorage.setItem(chiaveDepositi(wallet), JSON.stringify(lista.slice(-20)));
+    } catch {
+        // storage non disponibile: il deposito funziona comunque
+    }
+}
+
+function ricordaDeposito(wallet, matchId) {
+    salvaDepositi(wallet, [...leggiDepositi(wallet).filter((x) => x !== matchId), matchId]);
+}
+
+// Match di questo wallet con carte ancora nell'escrow
+export async function getDepositiSospesi(wallet, escrowAddress = import.meta.env.VITE_BATTLE_ESCROW_ADDRESS) {
+    const ids = leggiDepositi(wallet);
+    if (!ids.length || !escrowAddress) return [];
+
+    const signer = await getSepoliaSigner();
+    const escrow = new Contract(escrowAddress, ESCROW_ABI, signer);
+    const io = wallet.toLowerCase();
+    const sospesi = [];
+
+    for (const matchId of ids) {
+        const m = await escrow.matches(matchId);
+        const player1 = m.player1.toLowerCase();
+        if (m.player1 === ZeroAddress || (player1 !== io && m.player2.toLowerCase() !== io)) continue;
+        if (!m.isLocked && player1 !== io) continue;
+
+        const sbloccoMs = m.isLocked ? Number(await escrow.refundTime(matchId)) * 1000 : 0;
+        sospesi.push({ matchId, isLocked: Boolean(m.isLocked), sbloccoMs });
+    }
+    return sospesi;
+}
+
+export async function recuperaDeposito(wallet, { matchId, isLocked }, escrowAddress = import.meta.env.VITE_BATTLE_ESCROW_ADDRESS) {
+    const signer = await getSepoliaSigner();
+    if ((await signer.getAddress()).toLowerCase() !== wallet.toLowerCase()) {
+        throw new Error('Seleziona in MetaMask lo stesso wallet con cui hai effettuato l\'accesso');
+    }
+    const escrow = new Contract(escrowAddress, ESCROW_ABI, signer);
+    const tx = isLocked ? await escrow.refundMatch(matchId) : await escrow.cancelMatch(matchId);
+    await tx.wait();
+    salvaDepositi(wallet, leggiDepositi(wallet).filter((x) => x !== matchId));
+}
+
 export async function depositCardForBattle({
                                                cardNftAddress = import.meta.env.VITE_CARD_NFT_ADDRESS,
                                                escrowAddress = import.meta.env.VITE_BATTLE_ESCROW_ADDRESS,
                                                matchId,
                                                tokenId,
                                                role, // 'player1' | 'player2'
-                                               opponentWallet
+                                               opponentWallet,
+                                               opponentTokenId
                                            }) {
     if (!cardNftAddress || !escrowAddress) {
         throw new Error('Configura VITE_CARD_NFT_ADDRESS e VITE_BATTLE_ESCROW_ADDRESS');
@@ -95,7 +154,38 @@ export async function depositCardForBattle({
     const cardNft = new Contract(cardNftAddress, CARD_NFT_ABI, signer);
     const escrow = new Contract(escrowAddress, ESCROW_ABI, signer);
 
-    // 1. Approva solo se non è già approvato (singolo token o operator)
+    // 1. Controlla se la carta è già nell'escrow (es. battle:ready fallito): non ridepositare
+    const m = await escrow.matches(matchIdBytes32);
+    const exists = m.player1 !== ZeroAddress;
+    const sono = (indirizzo) => indirizzo.toLowerCase() === signerAddress;
+    const giaDepositata =
+        (role === 'player1' && exists && sono(m.player1) && m.tokenId1 === tokenIdBig) ||
+        (role === 'player2' && m.isLocked && sono(m.player2) && m.tokenId2 === tokenIdBig);
+
+    if (giaDepositata) {
+        ricordaDeposito(signerAddress, matchIdBytes32);
+        return { approveTxHash: null, txHash: null, matchId: matchIdBytes32, signerAddress };
+    }
+
+    // 2. Controlli prima di spendere gas
+    if (role === 'player1') {
+        if (exists) throw new Error('Il match è già stato creato su BattleEscrow');
+        if (!opponentWallet) throw new Error('Indirizzo wallet avversario mancante');
+    } else if (role === 'player2') {
+        if (!exists) throw new Error('Match not found: attendi che player1 depositi per primo su MetaMask');
+        if (!sono(m.player2)) throw new Error('Il wallet connesso non corrisponde a player2 del match');
+        if (m.isLocked) throw new Error('Il match ha già completato entrambi i depositi');
+        if (
+            m.player1.toLowerCase() !== String(opponentWallet).toLowerCase() ||
+            m.tokenId1 !== parseTokenId(opponentTokenId)
+        ) {
+            throw new Error('La posta depositata dall\'avversario non corrisponde: non depositare');
+        }
+    } else {
+        throw new Error('Ruolo giocatore non valido per il deposito');
+    }
+
+    // 3. Approva solo se non è già approvato (singolo token o operator)
     let approveTxHash = null;
     const approvedForAll = await cardNft.isApprovedForAll(signerAddress, escrowAddress);
     if (!approvedForAll) {
@@ -108,33 +198,11 @@ export async function depositCardForBattle({
         }
     }
 
-    // 2. Deposita tramite createMatch o joinMatch con controllo preventivo sul match
-    const existingMatch = await escrow.matches(matchIdBytes32);
-    const matchExists = existingMatch.player1 !== ZeroAddress;
-
-    let tx;
-    if (role === 'player1') {
-        if (matchExists) {
-            throw new Error('Il match è già stato creato su BattleEscrow');
-        }
-        if (!opponentWallet) {
-            throw new Error('Indirizzo wallet avversario mancante');
-        }
-        tx = await escrow.createMatch(matchIdBytes32, opponentWallet, tokenIdBig);
-    } else if (role === 'player2') {
-        if (!matchExists) {
-            throw new Error('Match not found: attendi che player1 depositi per primo su MetaMask');
-        }
-        if (existingMatch.player2.toLowerCase() !== signerAddress) {
-            throw new Error('Il wallet connesso non corrisponde a player2 del match');
-        }
-        if (existingMatch.isLocked) {
-            throw new Error('Il match ha già completato entrambi i depositi');
-        }
-        tx = await escrow.joinMatch(matchIdBytes32, tokenIdBig);
-    } else {
-        throw new Error('Ruolo giocatore non valido per il deposito');
-    }
+    // 4. Deposita
+    const tx = role === 'player1'
+        ? await escrow.createMatch(matchIdBytes32, opponentWallet, tokenIdBig)
+        : await escrow.joinMatch(matchIdBytes32, tokenIdBig);
+    ricordaDeposito(signerAddress, matchIdBytes32);
 
     const receipt = await tx.wait();
     return {

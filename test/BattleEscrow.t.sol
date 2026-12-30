@@ -64,4 +64,48 @@ contract BattleEscrowTest is Test {
         vm.expectRevert("invalid winner");
         escrow.settle(ID, stranger, dl, sig);
     }
+
+    function test_refundTooEarlyReverts() public {
+        vm.prank(alice);
+        vm.expectRevert("too early");
+        escrow.refundMatch(ID);
+    }
+
+    function test_refundReturnsEachCard() public {
+        vm.warp(block.timestamp + escrow.REFUND_DELAY());
+        vm.prank(bob);
+        escrow.refundMatch(ID);
+        assertEq(card.ownerOf(1), alice);
+        assertEq(card.ownerOf(2), bob);
+    }
+
+    function test_strangerCannotRefund() public {
+        vm.warp(block.timestamp + escrow.REFUND_DELAY());
+        vm.prank(makeAddr("stranger"));
+        vm.expectRevert("not a player");
+        escrow.refundMatch(ID);
+    }
+
+    function test_settledIdCannotBeReused() public {
+        uint256 dl = block.timestamp + 1 hours;
+        escrow.settle(ID, alice, dl, _sign(signerPk, alice, dl));
+        vm.startPrank(alice);
+        card.approve(address(escrow), 1);
+        vm.expectRevert("Match id already used");
+        escrow.createMatch(ID, bob, 1);
+        vm.stopPrank();
+    }
+
+    function test_cancelledIdCannotBeReused() public {
+        bytes32 other = keccak256("match-2");
+        card.mint(alice, "ipfs://x");
+        vm.startPrank(alice);
+        card.approve(address(escrow), 3);
+        escrow.createMatch(other, bob, 3);
+        escrow.cancelMatch(other);
+        card.approve(address(escrow), 3);
+        vm.expectRevert("Match id already used");
+        escrow.createMatch(other, bob, 3);
+        vm.stopPrank();
+    }
 }

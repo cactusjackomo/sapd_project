@@ -208,7 +208,8 @@ export default function Battle() {
                 matchId: stato.matchIdOnChain || battleId,
                 tokenId,
                 role,
-                opponentWallet
+                opponentWallet,
+                opponentTokenId: stato.opponent?.tokenId
             });
             console.log('DEPOSIT TX CONFIRMED:', txInfo);
 

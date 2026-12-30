@@ -162,15 +162,13 @@ export function assertEscrowConfig() {
 }
 
 /**
- * Verifica on-chain che il giocatore abbia depositato il proprio NFT in BattleEscrow.
+ * Verifica on-chain il match: entrambi i wallet e tutte le carte depositate
+ * devono coincidere con la battaglia creata dal server.
  */
 export async function verifyDeposit(battle, player) {
     if (simulato()) return { simulated: true };
 
     const matchId = toMatchIdBytes32(battle);
-    const playerWallet = extractWalletAddress(player).toLowerCase();
-    const expectedTokenId = extractTokenId(player);
-
     const contract = getEscrowReadContract();
     const m = await contract.matches(matchId);
 
@@ -178,24 +176,27 @@ export async function verifyDeposit(battle, player) {
         throw new ErroreGiocatore('Match non ancora creato su BattleEscrow');
     }
 
-    const player1 = m.player1.toLowerCase();
-    const player2 = m.player2.toLowerCase();
+    // battle.players[0] è player1, battle.players[1] è player2
+    const [primo, secondo] = battle.players;
+    const stessoWallet = (onChain, giocatore) =>
+        onChain.toLowerCase() === extractWalletAddress(giocatore).toLowerCase();
 
-    if (player1 === playerWallet) {
-        if (BigInt(m.tokenId1) !== expectedTokenId) {
-            throw new ErroreGiocatore('Il tokenId depositato non corrisponde alla carta scelta');
-        }
-        return { role: 'player1', matchId, isLocked: Boolean(m.isLocked) };
+    if (!stessoWallet(m.player1, primo) || !stessoWallet(m.player2, secondo)) {
+        throw new ErroreGiocatore('I giocatori del match on-chain non corrispondono');
+    }
+    if (BigInt(m.tokenId1) !== extractTokenId(primo)) {
+        throw new ErroreGiocatore('La carta del player1 on-chain non corrisponde a quella scelta');
+    }
+    if (m.isLocked && BigInt(m.tokenId2) !== extractTokenId(secondo)) {
+        throw new ErroreGiocatore('La carta del player2 on-chain non corrisponde a quella scelta');
     }
 
-    if (player2 === playerWallet) {
-        if (!m.isLocked || BigInt(m.tokenId2) !== expectedTokenId) {
-            throw new ErroreGiocatore('Completa il deposito su BattleEscrow prima di confermare');
-        }
-        return { role: 'player2', matchId, isLocked: true };
+    const isPlayer1 = String(player.userId) === String(primo.userId);
+    if (!isPlayer1 && !m.isLocked) {
+        throw new ErroreGiocatore('Completa il deposito su BattleEscrow prima di confermare');
     }
 
-    throw new ErroreGiocatore('Deposito non trovato su BattleEscrow per questo match');
+    return { role: isPlayer1 ? 'player1' : 'player2', matchId, isLocked: Boolean(m.isLocked) };
 }
 
 /**
@@ -249,9 +250,8 @@ export async function settle(battle, { ttlSeconds = 900 } = {}) {
 }
 
 /**
- * Nel contratto BattleEscrow.sol attuale, cancelMatch() funziona SOLO se il match NON è locked
- * ed è chiamato da player1. Se la partita era già bloccata (isLocked === true), il contratto
- * non prevede un rimborso automatico per entrambi.
+ * Il server non può spostare le carte: indica come recuperarle.
+ * Match non bloccato: player1 usa cancelMatch(). Bloccato: dopo REFUND_DELAY si usa refundMatch().
  */
 export async function refund(battle) {
     if (simulato()) {
@@ -268,9 +268,7 @@ export async function refund(battle) {
     }
 
     if (m.isLocked) {
-        throw new Error(
-            `Impossibile rimborsare automaticamente il match ${matchId}: è già locked su BattleEscrow (serve estensione del contratto o intervento manuale)`
-        );
+        return { mode: 'timeout_refund', matchId };
     }
 
     return {

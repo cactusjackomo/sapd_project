@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 import RpgBackground from '../components/RpgBackground.jsx';
 import CollectionSection from '../components/cards/CollectionSection.jsx';
+import DepositiSospesi from '../components/DepositiSospesi.jsx';
 
 import './Home.css';
 
@@ -75,6 +76,8 @@ export default function Home() {
                                 </button>
                             </div>
                         </section>
+
+                        <DepositiSospesi walletAddress={walletAddress} />
 
                         <CollectionSection
                             key={walletAddress}
