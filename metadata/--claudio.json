@@ -1,0 +1,19 @@
+{
+  "name": "Claudio",
+  "description": "Descrizione della carta per Friends Battle.",
+  "image": "ipfs://bafybeidwgu34fmc2l7zkxdrkxheoq4lpkauyoi433vpjxuvkbpreinfnk4/--claudio.png",
+  "attributes": [
+    {
+      "trait_type": "Tipo",
+      "value": "Creatori del gioco"
+    },
+    {
+      "trait_type": "Rarità",
+      "value": "Leggendaria"
+    },
+    {
+      "trait_type": "Personaggio",
+      "value": "Claudio"
+    }
+  ]
+}

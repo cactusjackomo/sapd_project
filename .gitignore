@@ -17,8 +17,9 @@ node_modules/
 /types
 
 # Environment files
-.env
+backend/.env
 .env.*
+.env
 !.env.example
 
 # Hardhat coverage reports

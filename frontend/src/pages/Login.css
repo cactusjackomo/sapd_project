@@ -1,0 +1,137 @@
+/* ---------- Layout del login ---------- */
+.login-page .rpg-content {
+    width: min(100%, 480px);
+    gap: clamp(24px, 5vh, 40px);
+}
+
+.login-page .rpg-title {
+    width: 100%;
+}
+
+.login-page .rpg-title__main {
+    font-size: clamp(18px, 5vw, 36px);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.login-page .rpg-title__sub {
+    font-size: clamp(9px, 2.5vw, 12px);
+}
+
+
+/* ---------- Animazione del testo ---------- */
+.rpg-window__typewriter {
+    box-sizing: content-box;
+    width: 31ch;
+    max-width: 100%;
+    margin: 0 0 22px;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    border-right: 0.6em solid var(--oro);
+    animation: scrivi 1.4s steps(31) 0.3s both,
+               cursore 0.8s steps(1) infinite;
+}
+
+@keyframes scrivi {
+    from { width: 0; }
+    to { width: 31ch; }
+}
+
+@keyframes cursore {
+    50% { border-right-color: transparent; }
+}
+
+/* ---------- Link MetaMask ---------- */
+.rpg-link {
+    display: block;
+    margin: 22px auto 0;
+    padding: 4px;
+    font: inherit;
+    font-size: 9px;
+    line-height: 1.6;
+    color: var(--ciano);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.rpg-link:hover {
+    color: #fff;
+}
+
+.rpg-link:focus-visible {
+    outline: 3px dashed #fff;
+    outline-offset: 4px;
+}
+
+/* ---------- Frase finale ---------- */
+.rpg-tagline {
+    max-width: 360px;
+    margin: -8px 0 0;
+    font-size: 8px;
+    line-height: 2;
+    text-align: center;
+    color: #b9c2ff;
+    text-shadow: 2px 2px 0 #000;
+}
+
+/* ---------- Pulsante di accesso ---------- */
+.login-page .rpg-button {
+    min-height: 48px;
+    font-size: clamp(10px, 2.5vw, 12px);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.login-page .rpg-error {
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Responsive smartphone ---------- */
+@media (max-width: 480px) {
+    .login-page {
+        padding: 28px 20px;
+    }
+
+    .login-page .rpg-content {
+        gap: 30px;
+    }
+
+    .login-page .rpg-window {
+        padding: 28px 14px 20px;
+    }
+
+    .login-page .rpg-window__typewriter {
+        box-sizing: border-box;
+        width: 100%;
+        white-space: normal;
+        overflow: visible;
+        border-right: none;
+        animation: none;
+        line-height: 1.8;
+    }
+
+    .login-page .rpg-link {
+        padding: 12px 4px;
+    }
+    
+    .login-page .rpg-tagline {
+        font-size: 9px;
+        line-height: 2;
+    }
+}
+
+/* ---------- Schermi poco alti ---------- */
+@media (max-height: 600px) {
+    .login-page .rpg-content {
+        gap: 24px;
+    }
+
+    .login-page .rpg-title__sub {
+        margin-top: 10px;
+    }
+}

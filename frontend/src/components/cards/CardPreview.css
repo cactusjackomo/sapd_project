@@ -1,0 +1,178 @@
+
+.card-preview {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    box-sizing: border-box;
+    width: min(420px, 92vw);
+    max-height: 90dvh;
+    overflow-y: auto;
+    color: #fff;
+    background: #1a1a2e;
+    border: 2px solid #d4af37;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
+    font-family: inherit;
+}
+
+.card-preview::backdrop {
+    background: rgba(5, 5, 15, 0.85);
+    backdrop-filter: blur(8px);
+}
+
+.card-preview__content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 48px 20px 24px;
+}
+
+.card-preview__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #d4af37;
+    border-radius: 8px;
+    background: #12121f;
+    color: #fff;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.card-preview__close:hover {
+    background: #d4af37;
+    color: #000;
+}
+
+.card-preview__close:focus-visible {
+    outline: 3px solid #5ef0ff;
+    outline-offset: 3px;
+}
+
+.card-preview__image {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 55dvh;
+    object-fit: contain;
+    border-radius: 12px;
+}
+
+.card-preview__name {
+    margin: 0;
+    color: #ffd84a;
+    font-size: 13px;
+    line-height: 1.8;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.card-preview__details {
+    color: #cfd8ff;
+    font-size: 10px;
+    line-height: 1.8;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.card-preview__details p {
+    margin: 4px 0;
+}
+
+@media (max-width: 480px) {
+    .card-preview__content {
+        padding: 48px 12px 16px;
+        gap: 12px;
+    }
+
+    .card-preview__name {
+        font-size: 11px;
+    }
+
+    .card-preview__details {
+        font-size: 9px;
+    }
+}
+
+
+/* ---------- Mosse della carta ---------- */
+
+.card-preview__details {
+    width: 100%;
+    text-align: left;
+}
+
+.card-preview__moves {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 215, 0, 0.3);
+}
+
+.card-preview__moves-title {
+    margin: 0;
+    color: #ffd84a;
+    font-size: 13px;
+    line-height: 1.8;
+    text-align: left;
+}
+
+.card-preview__move {
+    padding: 14px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 215, 0, 0.2);
+    border-radius: 8px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.card-preview__move h5 {
+    margin: 0 0 10px;
+    font-size: 10px;
+    line-height: 1.8;
+    color: #ffd84a;
+}
+
+.card-preview__move p,
+.card-preview__moves > p {
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.card-preview__damage {
+    color: #ff9090;
+}
+
+.card-preview__effect {
+    color: #5ef0ff;
+}
+
+@media (max-width: 480px) {
+
+    .card-preview__move {
+        padding: 12px;
+    }
+
+    .card-preview__moves-title {
+        font-size: 11px;
+    }
+
+    .card-preview__move h5,
+    .card-preview__move p {
+        font-size: 9px;
+    }
+
+}
+

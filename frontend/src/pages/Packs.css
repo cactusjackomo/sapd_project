@@ -1,0 +1,485 @@
+
+/* =========================================================
+   PACKS - LAYOUT
+   ========================================================= */
+
+.packs-page {
+    padding: clamp(16px, 4vw, 40px);
+}
+
+.packs-page .packs-screen {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 1000px);
+    min-width: 0;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(24px, 4vw, 40px);
+    padding: 20px 0;
+    text-align: center;
+}
+
+/* ---------- Pila di pacchetti ---------- */
+
+.packs-page .packs-pack {
+    --pack-offset: clamp(10px, 2.5vw, 22px);
+
+    position: relative;
+    display: grid;
+    width: auto;
+    padding: 0;
+    margin: 20px 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+
+    transition:
+        transform 0.15s ease,
+        filter 0.15s ease;
+}
+
+.packs-page .packs-pack:disabled {
+    cursor: wait;
+}
+
+.packs-page .packs-pack__img {
+    grid-area: 1 / 1;
+    display: block;
+    width: clamp(120px, 50vw, 260px);
+    height: auto;
+    image-rendering: pixelated;
+}
+
+/* ---------- Sovrapposizione pacchetti ---------- */
+
+.packs-livello-1 {
+    transform: translate(var(--pack-offset), -6px)
+        rotate(4deg);
+    filter: brightness(0.85);
+}
+
+.packs-livello-2 {
+    transform: translate(calc(-1 * var(--pack-offset)), -6px)
+        rotate(-4deg);
+    filter: brightness(0.75);
+}
+
+.packs-livello-3 {
+    transform: translate(calc(2 * var(--pack-offset)), -12px)
+        rotate(8deg);
+    filter: brightness(0.65);
+}
+
+.packs-livello-4 {
+    transform: translate(calc(-2 * var(--pack-offset)), -12px)
+        rotate(-8deg);
+    filter: brightness(0.55);
+}
+
+/* ---------- Contatore pacchetti ---------- */
+
+.packs-page .packs-pack__count {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    z-index: 5;
+
+    padding: 8px 10px;
+    background: var(--oro, #ffd700);
+    color: #000;
+    border: 3px solid #000;
+
+    font-size: clamp(9px, 2vw, 12px);
+    line-height: 1;
+}
+
+/* ---------- Messaggi ---------- */
+
+.packs-page .packs-vuoto {
+    font-size: clamp(10px, 2vw, 14px);
+    line-height: 1.8;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.packs-page .packs-screen .rpg-error {
+    width: min(100%, 440px);
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Pulsanti ---------- */
+
+.packs-page .packs-screen .packs-back,
+.packs-page .packs-reveal > .rpg-button {
+    width: min(100%, 320px);
+    min-height: 48px;
+    margin: 0;
+    padding: 12px 24px;
+
+    font-size: clamp(10px, 1.5vw, 12px);
+    line-height: 1.6;
+    white-space: normal;
+}
+
+/* ---------- Carta appena ottenuta ---------- */
+
+.packs-page .packs-reveal {
+    width: min(100%, 900px);
+    min-width: 0;
+
+    display: grid;
+    grid-template-columns: minmax(0, 320px) minmax(0, 440px);
+    align-items: center;
+    justify-content: center;
+    gap: clamp(24px, 4vw, 48px);
+
+    animation: packs-reveal 0.6s ease-out;
+}
+
+.packs-page .packs-card {
+    grid-column: 1;
+    grid-row: 1;
+
+    width: min(100%, 280px);
+    min-width: 0;
+    justify-self: center;
+}
+
+.packs-page .packs-card__img {
+    display: block;
+    width: 100%;
+    max-height: min(340px, 48dvh);
+    object-fit: contain;
+}
+
+
+/* ---------- Informazioni NFT ---------- */
+
+.packs-page .packs-reveal > div {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.packs-page .packs-reveal > div:not(.packs-card) {
+    width: 100%;
+    max-width: 440px !important;
+    padding: 20px !important;
+    margin-top: 0 !important;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+
+    background: linear-gradient(
+        145deg,
+        #1a1a2e,
+        #16213e
+    ) !important;
+
+    border: 2px solid rgba(255, 215, 0, 0.3) !important;
+    border-radius: 14px !important;
+
+    font-size: 11px !important;
+    line-height: 1.8;
+
+    box-shadow:
+        0 10px 25px rgba(0, 0, 0, 0.45),
+        inset 0 0 25px rgba(0, 0, 0, 0.2);
+}
+
+/* Titolo del riquadro */
+
+.packs-page .packs-reveal > div:not(.packs-card) > p {
+    color: var(--oro, #ffd700);
+    font-size: 12px;
+    line-height: 1.8;
+
+    padding-bottom: 12px;
+    margin-bottom: 16px !important;
+
+    border-bottom: 1px solid rgba(255, 215, 0, 0.25);
+}
+
+/* Etichette dei campi */
+
+.packs-page .packs-reveal > div:not(.packs-card) > div {
+    color: #cfd8ff;
+    margin-bottom: 14px !important;
+}
+
+.packs-page .packs-reveal > div:not(.packs-card) > div:last-child {
+    margin-bottom: 0 !important;
+}
+
+/* Indirizzo contratto e Token ID */
+
+.packs-page .packs-reveal code {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+
+    color: #fff;
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+    word-break: break-all;
+}
+
+/* Pulsanti Copia */
+
+.packs-page .packs-reveal > div .rpg-button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 80px;
+    min-height: 36px;
+    margin: 0;
+    padding: 8px 10px !important;
+
+    background: linear-gradient(
+        135deg,
+        #f5d76e,
+        #d4af37
+    );
+
+    color: #1a1a1a;
+    border: 2px solid #fff3c4;
+    border-radius: 8px;
+
+    font-size: 9px !important;
+    white-space: nowrap;
+
+    box-shadow: 0 3px 0 #8c6f1e;
+    transition: transform 0.2s ease;
+}
+
+@media (hover: hover) {
+
+    .packs-page .packs-reveal > div .rpg-button:hover {
+        transform: translateY(-2px);
+    }
+
+}
+
+.packs-page .packs-reveal > div .rpg-button:active {
+    transform: translateY(2px);
+}
+
+.packs-page .packs-reveal > .rpg-button {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+}
+
+
+/* ---------- Hover ---------- */
+
+@media (hover: hover) {
+
+    .packs-page .packs-pack:hover:not(:disabled) {
+        transform: scale(1.05);
+        filter: drop-shadow(
+            0 0 18px rgba(255, 215, 0, 0.6)
+        );
+    }
+
+}
+
+/* =========================================================
+   ANIMAZIONI
+   ========================================================= */
+
+.packs-page .packs-pack--opening .packs-livello-0 {
+    animation: packs-shake 0.8s ease-in-out;
+}
+
+@keyframes packs-shake {
+    0%, 100% {
+        transform: rotate(0) scale(1);
+    }
+
+    15% {
+        transform: rotate(-8deg) scale(1.05);
+    }
+
+    30% {
+        transform: rotate(8deg) scale(1.08);
+    }
+
+    45% {
+        transform: rotate(-10deg) scale(1.12);
+    }
+
+    60% {
+        transform: rotate(10deg) scale(1.15);
+    }
+
+    80% {
+        transform: rotate(-4deg) scale(1.2);
+        filter: brightness(1.6);
+    }
+}
+
+@keyframes packs-reveal {
+    from {
+        opacity: 0;
+        transform: scale(0.6) rotate(-6deg);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) rotate(0);
+    }
+}
+
+/* =========================================================
+   RESPONSIVE DESIGN
+   ========================================================= */
+
+/* ---------- Tablet ---------- */
+
+@media (max-width: 900px) {
+
+    .packs-page .packs-screen {
+        gap: 32px;
+    }
+
+    .packs-page .packs-pack__img {
+        width: clamp(140px, 45vw, 240px);
+    }
+
+}
+
+/* ---------- Layout verticale su schermi stretti ---------- */
+
+@media (max-width: 768px) {
+
+    .packs-page .packs-reveal {
+        width: min(100%, 440px);
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .packs-page .packs-card,
+    .packs-page .packs-reveal > div:not(.packs-card),
+    .packs-page .packs-reveal > .rpg-button {
+        grid-column: 1;
+        grid-row: auto;
+        justify-self: center;
+    }
+
+    .packs-page .packs-card__img {
+        max-height: 340px;
+    }
+
+}
+
+/* ---------- Smartphone ---------- */
+
+@media (max-width: 480px) {
+
+    .packs-page {
+        padding: 24px 12px;
+    }
+
+    .packs-page .packs-screen {
+        gap: 28px;
+        padding: 16px 0;
+    }
+
+    .packs-page .packs-pack {
+        --pack-offset: 10px;
+    }
+
+    .packs-page .packs-pack__img {
+        width: clamp(120px, 48vw, 200px);
+    }
+
+    .packs-page .packs-pack__count {
+        padding: 6px 8px;
+        font-size: 9px;
+    }
+
+    .packs-page .packs-screen .packs-back,
+    .packs-page .packs-reveal > .rpg-button {
+        width: min(100%, 260px);
+        font-size: 10px;
+        padding: 12px;
+    }
+
+    .packs-page .packs-card {
+        width: min(100%, 230px);
+    }
+
+    .packs-page .packs-card__img {
+        max-height: 300px;
+    }
+
+    .packs-page .packs-reveal {
+        gap: 20px;
+    }
+
+   .packs-page .packs-reveal > div:not(.packs-card) {
+        padding: 14px !important;
+        font-size: 9px !important;
+    }
+
+    .packs-page .packs-reveal > div:not(.packs-card) > p {
+        font-size: 10px;
+    }
+
+    .packs-page .packs-reveal code {
+        font-size: 10px;
+        padding: 8px;
+    }
+
+    .packs-page .packs-reveal > div .rpg-button {
+        min-width: 64px;
+        font-size: 8px !important;
+        padding: 6px !important;
+    }
+
+}
+
+/* ---------- Movimento ridotto ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .packs-page .packs-pack {
+        transition: none;
+    }
+
+    .packs-page .packs-reveal,
+    .packs-page .packs-pack--opening .packs-livello-0 {
+        animation: none;
+    }
+
+}
+
+/* ---------- Desktop con altezza ridotta ---------- */
+
+@media (min-width: 769px) and (max-height: 700px) {
+
+    .packs-page .packs-screen {
+        padding: 8px 0;
+    }
+
+    .packs-page .packs-reveal {
+        gap: 24px;
+    }
+
+    .packs-page .packs-card__img {
+        max-height: 42dvh;
+    }
+}
+
+

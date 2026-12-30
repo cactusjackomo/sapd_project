@@ -1,0 +1,588 @@
+/* =========================================================
+   SELECT CARD - FUORI CORSO FIGHTERS
+   ========================================================= */
+
+/* ---------- Layout principale ---------- */
+
+.rpg-login.select-card {
+    display: flex;
+    padding: clamp(16px, 4vw, 40px);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.select-card .rpg-content.rpg-content--selection {
+    position: relative;
+    z-index: 2;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    width: min(100%, 1200px);
+    min-width: 0;
+    margin: auto;
+    gap: clamp(24px, 4vw, 40px);
+}
+
+/* ---------- Titolo ---------- */
+
+.select-card .rpg-title {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+}
+
+.select-card .rpg-title__main {
+    font-size: clamp(18px, 4vw, 36px);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.select-card .rpg-title__sub {
+    font-size: clamp(9px, 2vw, 12px);
+    line-height: 1.8;
+}
+
+/* ---------- Finestra di selezione ---------- */
+
+.select-card .rpg-content--selection > .rpg-window {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    min-width: 0;
+    padding: clamp(16px, 3vw, 32px);
+    gap: 24px;
+
+    background: linear-gradient(
+        145deg,
+        #1a1a2e,
+        #16213e
+    );
+
+    border: 2px solid rgba(255, 215, 0, 0.25);
+    border-radius: 16px;
+
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.6),
+        inset 0 0 40px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- Intestazione ---------- */
+
+.select-card .rpg-window__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+}
+
+.select-card .rpg-window__header .rpg-window__heading {
+    position: static;
+    margin: 0;
+    padding: 0;
+
+    background: transparent;
+    border: none;
+
+    color: var(--oro, #ffd700);
+    font-size: clamp(10px, 1.4vw, 14px);
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Pulsanti ---------- */
+
+.select-card .rpg-window__header .rpg-button,
+.select-card .sc-overlay__dettagli .rpg-button {
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 12px 20px;
+
+    background: linear-gradient(
+        135deg,
+        #f5d76e,
+        #d4af37
+    );
+
+    color: #1a1a1a;
+    border: 2px solid #fff3c4;
+    border-radius: 10px;
+
+    font-size: 10px;
+    font-weight: bold;
+    line-height: 1.6;
+    text-align: center;
+
+    cursor: pointer;
+    box-shadow: 0 4px 0 #8c6f1e;
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+/* ---------- Lista delle carte ---------- */
+
+.select-card .rpg-selection-layout {
+    width: 100%;
+    min-width: 0;
+}
+
+.select-card .rpg-selection-layout > .rpg-carte {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: safe center;
+    align-items: stretch;
+
+    width: 100%;
+    min-width: 0;
+    gap: 16px;
+    margin: 0;
+    padding: 12px 6px 20px;
+
+    list-style: none;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: #d4af37 transparent;
+}
+
+/* ---------- Singola carta ---------- */
+
+.select-card .rpg-carta {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 0 0 auto;
+
+    width: clamp(140px, 20vw, 230px);
+    min-width: 0;
+
+    padding: 10px;
+    margin: 0;
+    gap: 10px;
+
+    background: linear-gradient(
+        160deg,
+        #1e1e2e,
+        #12121a
+    );
+
+    border: 2px solid var(--colore, #d4af37);
+    border-radius: 12px;
+
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+
+    cursor: pointer;
+    scroll-snap-align: start;
+
+    transition: transform 0.2s ease;
+}
+
+.select-card .rpg-carta__img {
+    display: block;
+
+    width: 100%;
+    height: auto;
+    max-height: 48dvh;
+
+    margin: 0;
+
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.select-card .rpg-carta__nome {
+    width: 100%;
+    margin: 0;
+
+    color: #ffd84a;
+    font-size: 10px;
+    line-height: 1.8;
+    text-align: center;
+
+    overflow-wrap: anywhere;
+}
+
+.select-card .rpg-carta__hp {
+    position: static;
+    display: block;
+
+    color: #cfd8ff;
+    font-size: 9px;
+    line-height: 1.6;
+}
+
+/* =========================================================
+   ANTEPRIMA DELLA CARTA
+   ========================================================= */
+
+.select-card .sc-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 16px;
+
+    background: rgba(5, 5, 15, 0.8);
+    backdrop-filter: blur(8px);
+
+    animation: sc-fade 0.2s ease;
+}
+
+/* ---------- Riquadro anteprima ---------- */
+
+.select-card .sc-overlay__panel {
+    position: relative;
+
+    display: grid;
+    grid-template-columns:
+        minmax(0, 300px)
+        minmax(0, 1fr);
+
+    align-items: center;
+    gap: clamp(16px, 3vw, 32px);
+
+    width: min(100%, 800px);
+    min-width: 0;
+    max-height: calc(100dvh - 32px);
+
+    padding: 44px 24px 24px;
+
+    background: linear-gradient(
+        145deg,
+        #1a1a2e,
+        #16213e
+    );
+
+    border: 2px solid #d4af37;
+    border-radius: 16px;
+
+    overflow-y: auto;
+
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+
+    animation: sc-zoom 0.2s ease;
+}
+
+/* ---------- Immagine ingrandita ---------- */
+
+.select-card .sc-overlay__carta {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 0;
+}
+
+.select-card .sc-overlay__carta .rpg-carta__img {
+    width: 100%;
+    height: auto;
+    max-height: min(65dvh, 480px);
+    object-fit: contain;
+}
+
+/* ---------- Dettagli ---------- */
+
+.select-card .sc-overlay__dettagli {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    width: 100%;
+    min-width: 0;
+
+    color: #e0e0f0;
+    font-size: 11px;
+    line-height: 1.8;
+
+    overflow-wrap: anywhere;
+}
+
+.select-card .sc-overlay__dettagli h3 {
+    margin: 0;
+    color: #ffd700;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.select-card .sc-overlay__dettagli .rpg-carta__hp {
+    position: static;
+    display: block;
+    margin: 0;
+
+    color: #fff;
+    font-size: 11px;
+}
+
+/* ---------- Mosse ---------- */
+
+.select-card .sc-overlay__dettagli .rpg-battle-move {
+    margin: 0;
+    padding: 14px;
+
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(94, 240, 255, 0.35);
+    border-radius: 8px;
+
+    text-align: left;
+}
+
+.select-card .sc-overlay__dettagli .rpg-battle-move p {
+    margin: 0;
+    color: #fff;
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.select-card .sc-overlay__dettagli .sc-mossa {
+    display: block;
+    margin-bottom: 8px;
+
+    color: #5ef0ff;
+    font-size: 9px;
+    font-weight: bold;
+}
+
+.select-card .sc-overlay__dettagli .rpg-battle-move p + p {
+    margin-top: 8px;
+    color: #cfd8ff;
+    font-size: 9px;
+}
+
+/* ---------- Pulsante Seleziona ---------- */
+
+.select-card .sc-overlay__dettagli .rpg-button {
+    width: 100%;
+    margin-top: 8px;
+}
+
+.select-card .sc-overlay__dettagli .rpg-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* ---------- Pulsante Chiudi ---------- */
+
+.select-card .sc-overlay__close {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+    padding: 0;
+
+    background: transparent;
+    border: none;
+
+    color: #ffd700;
+    font-size: 20px;
+
+    cursor: pointer;
+}
+
+/* ---------- Interazioni ---------- */
+
+@media (hover: hover) {
+
+    .select-card .rpg-carta:hover {
+        transform: translateY(-4px);
+    }
+
+    .select-card .rpg-button:hover:not(:disabled) {
+        transform: translateY(-2px);
+    }
+
+}
+
+.select-card .rpg-button:active:not(:disabled) {
+    transform: translateY(2px);
+}
+
+/* ---------- Animazioni ---------- */
+
+@keyframes sc-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes sc-zoom {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* =========================================================
+   RESPONSIVE DESIGN
+   ========================================================= */
+
+/* ---------- Tablet ---------- */
+
+@media (max-width: 900px) {
+
+    .select-card .rpg-carta {
+        width: clamp(140px, 25vw, 200px);
+    }
+
+    .select-card .rpg-content.rpg-content--selection {
+        gap: 24px;
+        flex-shrink: 0;
+    }
+
+}
+
+/* ---------- Anteprima su schermi stretti ---------- */
+
+@media (max-width: 700px) {
+
+    .select-card .sc-overlay__panel {
+        grid-template-columns: minmax(0, 1fr);
+        width: min(100%, 440px);
+        gap: 20px;
+        padding: 44px 16px 16px;
+    }
+
+    .select-card .sc-overlay__carta .rpg-carta__img {
+        width: auto;
+        max-width: 100%;
+        max-height: 34dvh;
+    }
+
+}
+
+/* ---------- Smartphone ---------- */
+
+@media (max-width: 480px) {
+
+    .rpg-login.select-card {
+        padding: 24px 12px;
+    }
+
+    .select-card .rpg-content.rpg-content--selection {
+        gap: 20px;
+    }
+
+    .select-card .rpg-title__main {
+        font-size: clamp(14px, 4.5vw, 20px);
+        line-height: 1.6;
+    }
+
+    .select-card .rpg-title__sub {
+        font-size: 9px;
+    }
+
+    .select-card .rpg-content--selection > .rpg-window {
+        padding: 16px 12px;
+        gap: 16px;
+    }
+
+    .select-card .rpg-window__header {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+
+    .select-card .rpg-window__header .rpg-button {
+        width: 100%;
+        font-size: 10px;
+    }
+
+    .select-card .rpg-selection-layout > .rpg-carte {
+        gap: 12px;
+    }
+
+    .select-card .rpg-carta {
+        width: clamp(120px, 42vw, 170px);
+        padding: 8px;
+    }
+
+    .select-card .rpg-carta__nome {
+        font-size: 9px;
+    }
+
+    .select-card .sc-overlay {
+        padding: 10px;
+    }
+
+    .select-card .sc-overlay__panel {
+        max-height: calc(100dvh - 20px);
+        border-radius: 12px;
+    }
+
+    .select-card .sc-overlay__dettagli h3 {
+        font-size: 13px;
+    }
+
+    .select-card .sc-overlay__dettagli .rpg-battle-move {
+        padding: 12px;
+    }
+
+}
+
+/* ---------- Monitor con altezza ridotta ---------- */
+
+@media (min-width: 701px) and (max-height: 700px) {
+
+    .rpg-login.select-card {
+        padding: 16px;
+    }
+
+    .select-card .rpg-content.rpg-content--selection {
+        gap: 20px;
+    }
+
+    .select-card .rpg-carta__img {
+        max-height: 40dvh;
+    }
+
+    .select-card .sc-overlay__carta .rpg-carta__img {
+        max-height: 58dvh;
+    }
+
+}
+
+/* ---------- Movimento ridotto ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .select-card .rpg-carta,
+    .select-card .rpg-button {
+        transition: none;
+    }
+
+    .select-card .sc-overlay,
+    .select-card .sc-overlay__panel {
+        animation: none;
+    }
+
+}

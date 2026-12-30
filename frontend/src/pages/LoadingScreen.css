@@ -1,0 +1,192 @@
+.loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #1e1e2a 0%, #0f0f15 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    padding: clamp(16px, 4vw, 32px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    text-align: center;
+    justify-content: safe center;
+    box-sizing: border-box;
+    color: #ffffff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* Usa il tuo font se preferisci */
+}
+
+/* Contenitore per centrare meglio gli elementi */
+.loading-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    animation: fadeIn 0.4s ease-out;
+}
+
+.frisk-spinner {
+    width: clamp(90px, 25vw, 160px);
+    height: clamp(90px, 25vw, 160px);
+    flex-shrink: 0;
+    object-fit: contain;
+    animation: spin 2.5s linear infinite;
+    /* Doppio filtro per un effetto alone più marcato */
+    filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.4)) drop-shadow(0 0 35px rgba(255, 255, 255, 0.15));
+    margin-bottom: 2rem;
+}
+
+/* Testo principale "Ricerca partita..." */
+.loading-text {
+    margin: 0 0 0.8rem 0;
+    color: #ffffff;
+    font-size: clamp(1rem, 3vw, 1.4rem);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+/* Sottotitolo per il nome della carta */
+.loading-subtext {
+    margin: 0 0 2.5rem 0;
+    color: #a0a0b0;
+    font-size: clamp(0.85rem, 2.5vw, 1.1rem);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.5rem 1.2rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    letter-spacing: 0.5px;
+}
+
+/* Stile per il messaggio di errore */
+.loading-overlay .rpg-error {
+    color: #ff6b6b;
+    background: rgba(255, 107, 107, 0.1);
+    border: 1px solid rgba(255, 107, 107, 0.3);
+    padding: 0.8rem 1.5rem;
+    border-radius: 12px;
+    margin: 0 0 2rem 0;
+    font-size: 1rem;
+    max-width: 400px;
+    backdrop-filter: blur(4px);
+}
+
+/* --- NUOVO PULSANTE RPG --- */
+.loading-overlay .rpg-button {
+    appearance: none;
+    background: linear-gradient(135deg, #f5d76e 0%, #d4af37 100%); /* Gradiente oro */
+    color: #1a1a1a;
+    border: 2px solid #fff3c4;
+    border-radius: 12px;
+    padding: 1rem 2.8rem;
+    font-size: 1.1rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    box-shadow:
+            0 6px 0 #8c6f1e, /* Effetto 3D "solido" */
+            0 10px 25px rgba(0, 0, 0, 0.5),
+            0 0 20px rgba(245, 215, 110, 0.3); /* Bagliore esterno */
+    width: auto;
+    min-width: min(220px, 100%);
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.loading-overlay .rpg-button:hover {
+    transform: translateY(-3px);
+    box-shadow:
+            0 9px 0 #8c6f1e,
+            0 15px 30px rgba(0, 0, 0, 0.6),
+            0 0 30px rgba(245, 215, 110, 0.6);
+    filter: brightness(1.05);
+}
+
+.loading-overlay .rpg-button:active {
+    transform: translateY(3px);
+    box-shadow:
+            0 2px 0 #8c6f1e,
+            0 5px 15px rgba(0, 0, 0, 0.5);
+}
+
+/* Animazioni */
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 0.7; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.02); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+
+/* ---------- Smartphone ---------- */
+
+@media (max-width: 480px) {
+
+    .frisk-spinner {
+        margin-bottom: 24px;
+    }
+
+    .loading-subtext {
+        margin-bottom: 24px;
+    }
+
+    .loading-overlay .rpg-button {
+        padding: 14px 20px;
+        font-size: 0.85rem;
+    }
+
+    .loading-overlay .rpg-error {
+        font-size: 0.85rem;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ---------- Schermi con altezza ridotta ---------- */
+
+@media (max-height: 500px) {
+
+    .frisk-spinner {
+        width: 80px;
+        height: 80px;
+        margin-bottom: 16px;
+    }
+
+    .loading-subtext {
+        margin-bottom: 16px;
+    }
+}
+
+/* ---------- Movimento ridotto ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .loading-overlay .frisk-spinner,
+    .loading-overlay .loading-text,
+    .loading-overlay .loading-content {
+        animation: none;
+    }
+
+    .loading-overlay .rpg-button {
+        transition: none;
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Turchiano",
+  "description": "Carta di Friends Battle legata a Turchiano",
+  "image": "ipfs://bafybeidwgu34fmc2l7zkxdrkxheoq4lpkauyoi433vpjxuvkbpreinfnk4/--turchiano.png",
+  "attributes": [
+    {
+      "trait_type": "Tipo",
+      "value": "Brucoli"
+    },
+    {
+      "trait_type": "Rarità",
+      "value": "Rara"
+    },
+    {
+      "trait_type": "Personaggio",
+      "value": "Turchiano"
+    }
+  ]
+}
