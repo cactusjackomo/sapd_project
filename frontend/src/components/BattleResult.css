@@ -22,6 +22,14 @@
     flex-shrink: 0;
     --result-card-height: clamp(100px, 30dvh, 280px);
 }
+.battle-end__flying-card {
+    position: fixed;
+    z-index: 10000;
+    pointer-events: none;
+    object-fit: contain;
+    filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.8));
+    will-change: transform;
+}
 
 /* ---------- Disposizione giocatori ---------- */
 

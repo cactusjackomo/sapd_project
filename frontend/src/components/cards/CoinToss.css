@@ -1,9 +1,20 @@
-/* ---------- Contenitore principale ---------- */
+/* ---------- Contenitore overlay nella battaglia ---------- */
 
 .coin-toss {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
     overflow-x: hidden;
     overflow-y: auto;
     padding: clamp(16px, 4vw, 40px);
+
+    background: rgba(10, 14, 30, 0.55);
+    backdrop-filter: blur(4px);
 }
 
 .coin-toss__content {
@@ -20,7 +31,6 @@
 
     text-align: center;
 }
-
 
 /* ---------- Giocatori ---------- */
 
@@ -44,9 +54,9 @@
     padding: clamp(12px, 3vw, 24px);
 
     background: linear-gradient(
-        180deg,
-        #202852,
-        #10142d
+            180deg,
+            rgba(32, 40, 82, 0.92),
+            rgba(16, 20, 45, 0.92)
     );
 
     border: 3px solid #d4af37;
@@ -73,7 +83,6 @@
     font-size: clamp(12px, 2.5vw, 22px);
 }
 
-
 /* ---------- Animazione moneta ---------- */
 
 .coin-toss__video {
@@ -88,7 +97,6 @@
     background: transparent;
 }
 
-
 /* ---------- Risultato ---------- */
 
 .coin-toss__result {
@@ -102,7 +110,7 @@
     width: 100%;
 }
 
-.coin-toss__result h2 {
+.coin-toss__result h3 {
     margin: 0;
 
     color: #ffd700;
@@ -123,7 +131,6 @@
     overflow-wrap: anywhere;
 }
 
-
 /* ---------- Animazioni ---------- */
 
 @keyframes coin-result-appear {
@@ -138,11 +145,9 @@
     }
 }
 
-
 /* ---------- Smartphone ---------- */
 
 @media (max-width: 480px) {
-
     .coin-toss__content {
         gap: 20px;
     }
@@ -167,11 +172,9 @@
     }
 }
 
-
 /* ---------- Schermi con altezza ridotta ---------- */
 
 @media (max-height: 650px) {
-
     .coin-toss__content {
         gap: 16px;
     }
@@ -186,12 +189,10 @@
     }
 }
 
-
 /* ---------- Accessibilità ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-
-    .coin-toss__result h2 {
+    .coin-toss__result h3 {
         animation: none;
     }
 }

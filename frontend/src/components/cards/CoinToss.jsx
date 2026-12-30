@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import RpgBackground from '../RpgBackground.jsx';
 
 import coinHeads from '../../assets/animations/coin-heads.webm';
 import coinTails from '../../assets/animations/coin-tails.webm';
@@ -7,104 +6,98 @@ import coinTails from '../../assets/animations/coin-tails.webm';
 import './CoinToss.css';
 
 export default function CoinToss({ snapshot }) {
-
     const [animazioneTerminata, setAnimazioneTerminata] = useState(false);
     const videoRef = useRef(null);
+
     const { you, opponent, coinResult, firstPlayerId } = snapshot;
     const durataVideoMs = 3500;
+    const startedAt =
+        typeof snapshot.coinTossStartedAt === 'number' && Number.isFinite(snapshot.coinTossStartedAt)
+            ? snapshot.coinTossStartedAt
+            : Date.now();
 
-    const tempoTrascorso = () =>
-        Math.max(
-            0,
-            Date.now() - snapshot.coinTossStartedAt
-        );
-    const video = coinResult === 'HEADS' ? coinHeads : coinTails;
+    const tempoTrascorso = () => Math.max(0, Date.now() - startedAt);
+    const esito = coinResult === 'TAILS' ? 'TAILS' : 'HEADS';
+    const video = esito === 'HEADS' ? coinHeads : coinTails;
+
     const primoGiocatore = firstPlayerId === you.userId ? you : opponent;
-    const giocatoreTesta = you.coinSide === 'HEADS' ? you : opponent;
-    const giocatoreCroce = you.coinSide === 'TAILS' ? you : opponent;
+    const giocatoreTesta =
+        you.coinSide === 'HEADS'
+            ? you
+            : opponent.coinSide === 'HEADS'
+                ? opponent
+                : you;
+    const giocatoreCroce = giocatoreTesta.userId === you.userId ? opponent : you;
 
     useEffect(() => {
-
         const videoElement = videoRef.current;
-
         if (!videoElement) return;
 
-        const sincronizzaVideo = () => {
+        let attivo = true;
+        setAnimazioneTerminata(false);
 
+        const sincronizzaVideo = () => {
+            if (!attivo) return;
             const trascorso = tempoTrascorso();
 
             if (trascorso >= durataVideoMs) {
-
                 videoElement.pause();
-
-                if (Number.isFinite(videoElement.duration)) {
-                    videoElement.currentTime =
-                        videoElement.duration;
+                if (Number.isFinite(videoElement.duration) && videoElement.duration > 0) {
+                    videoElement.currentTime = videoElement.duration;
                 }
-
                 setAnimazioneTerminata(true);
                 return;
             }
 
-            videoElement.currentTime = trascorso / 1000;
+            const targetTime = trascorso / 1000;
+            if (Number.isFinite(videoElement.duration) && videoElement.duration > 0) {
+                videoElement.currentTime = Math.min(targetTime, videoElement.duration);
+            } else {
+                videoElement.currentTime = targetTime;
+            }
 
             videoElement.play().catch(() => {
-                setAnimazioneTerminata(true);
+                if (attivo) setAnimazioneTerminata(true);
             });
         };
 
         if (videoElement.readyState >= 1) {
             sincronizzaVideo();
         } else {
-            videoElement.addEventListener(
-                'loadedmetadata',
-                sincronizzaVideo
-            );
+            videoElement.addEventListener('loadedmetadata', sincronizzaVideo);
         }
 
+        const fallbackTimer = setTimeout(() => {
+            if (attivo) setAnimazioneTerminata(true);
+        }, durataVideoMs + 1000);
+
         return () => {
-            videoElement.removeEventListener(
-                'loadedmetadata',
-                sincronizzaVideo
-            );
+            attivo = false;
+            clearTimeout(fallbackTimer);
+            videoElement.removeEventListener('loadedmetadata', sincronizzaVideo);
         };
-
-    }, [snapshot.coinTossStartedAt, video]);
-
+    }, [startedAt, video]);
 
     return (
-        <main className="rpg-login coin-toss">
-
-            <RpgBackground />
-
+        <section className="coin-toss coin-toss--overlay" aria-live="polite">
             <div className="coin-toss__content">
-
                 <header className="rpg-title">
-                    <h1 className="rpg-title__main">
-                        Fuori Corso Fighters
-                    </h1>
-
-                    <p className="rpg-title__sub">
-                        Lancio della moneta
-                    </p>
+                    <h2 className="rpg-title__main">Fuori Corso Fighters</h2>
+                    <p className="rpg-title__sub">Lancio della moneta</p>
                 </header>
 
                 <div className="coin-toss__players">
-
                     <div className="coin-toss__player">
                         <p>{giocatoreTesta.username}</p>
                         <span>TESTA</span>
                     </div>
 
-                    <span className="coin-toss__vs">
-                        VS
-                    </span>
+                    <span className="coin-toss__vs">VS</span>
 
                     <div className="coin-toss__player">
                         <p>{giocatoreCroce.username}</p>
                         <span>CROCE</span>
                     </div>
-
                 </div>
 
                 <video
@@ -114,42 +107,25 @@ export default function CoinToss({ snapshot }) {
                     muted
                     playsInline
                     preload="auto"
-                    onEnded={() =>
-                        setAnimazioneTerminata(true)
-                    }
-                    onError={() =>
-                        setAnimazioneTerminata(true)
-                    }
+                    onEnded={() => setAnimazioneTerminata(true)}
+                    onError={() => setAnimazioneTerminata(true)}
                 />
 
-                <div
-                    className="coin-toss__result"
-                    role="status"
-                >
+                <div className="coin-toss__result" role="status">
                     {animazioneTerminata ? (
                         <>
-                            <h2>
-                                È uscita {
-                                    coinResult === 'HEADS'
-                                        ? 'testa'
-                                        : 'croce'
-                                }!
-                            </h2>
-
+                            <h3>È uscita {esito === 'HEADS' ? 'testa' : 'croce'}!</h3>
                             <p>
                                 {primoGiocatore.userId === you.userId
                                     ? 'Inizi tu la battaglia!'
-                                    : `${primoGiocatore.username} inizia la battaglia!`
-                                }
+                                    : `${primoGiocatore.username} inizia la battaglia!`}
                             </p>
                         </>
                     ) : (
                         <p>Lancio della moneta in corso...</p>
                     )}
                 </div>
-
             </div>
-
-        </main>
+        </section>
     );
 }

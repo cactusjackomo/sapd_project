@@ -130,6 +130,9 @@ export function istantanea(sessione, userId) {
         state: battle.state,
         turnNumber: battle.turnNumber,
         currentPlayerId: battle.currentPlayerId,
+        firstPlayerId: battle.firstPlayerId,
+        coinResult: battle.coinResult,
+        coinTossStartedAt: battle.coinTossStartedAt,
         remainingMs: inCorso ? sessione.getRemainingTime() : null,
         opponentReconnectionMs: rientroAttivo
             ? sessione.reconnectionManager.getRemainingTime(avversario.userId)
@@ -137,6 +140,7 @@ export function istantanea(sessione, userId) {
         you: {
             userId: tu.userId,
             username: tu.username,
+            coinSide: tu.coinSide,
             walletAddress: estraiWallet(tu),
             tokenId: estraiTokenId(tu.card, tu),
             deposited: Boolean(tu.deposited),
@@ -146,6 +150,7 @@ export function istantanea(sessione, userId) {
         opponent: {
             userId: avversario.userId,
             username: avversario.username,
+            coinSide: avversario.coinSide,
             walletAddress: estraiWallet(avversario),
             tokenId: estraiTokenId(avversario.card, avversario),
             deposited: Boolean(avversario.deposited),
@@ -157,7 +162,7 @@ export function istantanea(sessione, userId) {
 
 function risultatoPubblico(risultato) {
     if (risultato.state === BattleState.CANCELLED) {
-        return { state: risultato.state, reason: risultato.reason };
+        return { battleId: risultato.battleId, state: risultato.state, reason: risultato.reason };
     }
     const giocatore = (g) => ({
         userId: g.userId,
@@ -166,6 +171,7 @@ function risultatoPubblico(risultato) {
         card: { nome: g.card.nome, immagine: g.card.immagine, hp: g.card.hp, maxHp: g.card.maxHp }
     });
     return {
+        battleId: risultato.battleId,
         state: risultato.state,
         reason: risultato.reason,
         totalTurns: risultato.totalTurns,
@@ -349,7 +355,7 @@ export function registerBattleHandlers(io, socket) {
                     if (esito.bothDeposited) {
                         battleManager.startBattle(battle.id);
                         corrente.markInitializationCompleted?.();
-                        inviaAdAmbi(io, corrente, 'battle:started');
+                        inviaAdAmbi(io, corrente, 'battle:coinToss');
                     }
                 }
             }

@@ -30,8 +30,8 @@ export default class Battle {
         this.id = randomUUID();
         this.state = BattleState.WAITING_FOR_DEPOSITS;
         this.players = [
-            this.createPlayer(player1),
-            this.createPlayer(player2)
+            this.createPlayer(player1, 'HEADS'),
+            this.createPlayer(player2, 'TAILS')
         ];
         this.currentPlayerId = null;
         this.turnNumber = 0;
@@ -42,15 +42,18 @@ export default class Battle {
         this.createdAt = new Date();
         this.finishedAt = null;
         this.firstPlayerId = null;
+        this.coinResult = null;
+        this.coinTossStartedAt = null;
         this.settledAt = null;
         this.refundedAt = null;
     }
 
-    createPlayer(player) {
+    createPlayer(player, coinSide = 'HEADS') {
 
         return {
             userId: String(player.userId),
             username: player.username,
+            coinSide,
 
             walletAddress: player.walletAddress,
             tokenId: normalizeTokenId(player.tokenId ?? player.card?.tokenId ?? player.card?.nftTokenId),
@@ -127,6 +130,7 @@ export default class Battle {
 
         if (this.areBothDeposited()) {
             this.state = BattleState.COIN_TOSS;
+            this.coinTossStartedAt = Date.now();
         }
     }
 
@@ -186,6 +190,10 @@ export default class Battle {
         const randomIndex = randomInt(0, 2);
         const firstPlayer = this.players[randomIndex];
 
+        this.coinResult = firstPlayer.coinSide === 'TAILS' ? 'TAILS' : 'HEADS';
+        if (this.coinTossStartedAt == null) {
+            this.coinTossStartedAt = Date.now();
+        }
         this.firstPlayerId = firstPlayer.userId;
         this.currentPlayerId = firstPlayer.userId;
 
@@ -193,6 +201,8 @@ export default class Battle {
         this.state = BattleState.IN_PROGRESS;
 
         return {
+            coinResult: this.coinResult,
+            coinTossStartedAt: this.coinTossStartedAt,
             firstPlayerId: firstPlayer.userId,
             username: firstPlayer.username,
             turnNumber: this.turnNumber

@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { socket } from '../socket.js';
 import { claimBattleRewards, depositCardForBattle } from '../utils/battleEscrowClient.js';
+import CoinToss from '../components/cards/CoinToss.jsx';
+import BattleResult from '../components/BattleResult.jsx';
 import './Battle.css';
 
 const MOTIVI = {
@@ -43,6 +45,7 @@ export default function Battle() {
     const [stato, setStato] = useState(null);
     const [log, setLog] = useState([]);
     const [risultato, setRisultato] = useState(null);
+    const [mostraCoinToss, setMostraCoinToss] = useState(false);
     const [errore, setErrore] = useState('');
     const [scadenza, setScadenza] = useState(null);
     const [secondi, setSecondi] = useState(null);
@@ -56,6 +59,7 @@ export default function Battle() {
     const [catalogo, setCatalogo] = useState([]);
 
     const depositoLockRef = useRef(false);
+    const coinTossTimerRef = useRef(null);
 
     const applica = useCallback((nuovo) => {
         setStato(nuovo);
@@ -77,6 +81,14 @@ export default function Battle() {
     useEffect(() => {
         const nomeDi = (snap, userId) => (snap.you.userId === userId ? snap.you : snap.opponent).username;
 
+        const onCoinToss = (dati) => {
+            applica(dati.snapshot);
+            setMostraCoinToss(true);
+            clearTimeout(coinTossTimerRef.current);
+            coinTossTimerRef.current = setTimeout(() => {
+                setMostraCoinToss(false);
+            }, 3500);
+        };
         const onStarted = (dati) => {
             aggiungiLog('La battaglia ha inizio!');
             applica(dati.snapshot);
@@ -104,7 +116,17 @@ export default function Battle() {
             aggiungiLog('La battaglia riprende');
             applica(dati.snapshot);
         };
-        const onFinished = (dati) => setRisultato(dati.result);
+        const onFinished = (dati) => {
+            clearTimeout(coinTossTimerRef.current);
+            setMostraCoinToss(false);
+            setRisultato(dati.result);
+        };
+        const onSettled = (payload) => {
+            if (payload?.txHash) {
+                setClaimTxHash(payload.txHash);
+                aggiungiLog(`Settlement automatico completato: ${payload.txHash}`);
+            }
+        };
         const onClaimReady = (payload) => {
             setClaimData(payload);
             aggiungiLog('Esito firmato dal server: puoi reclamare gli NFT su MetaMask.');
@@ -120,21 +142,26 @@ export default function Battle() {
             });
         };
 
+        socket.on('battle:coinToss', onCoinToss);
         socket.on('battle:started', onStarted);
         socket.on('battle:update', onUpdate);
         socket.on('battle:paused', onPaused);
         socket.on('battle:resumed', onResumed);
         socket.on('battle:finished', onFinished);
+        socket.on('battle:settled', onSettled);
         socket.on('battle:claimReady', onClaimReady);
         socket.on('connect', entra);
         entra();
 
         return () => {
+            clearTimeout(coinTossTimerRef.current);
+            socket.off('battle:coinToss', onCoinToss);
             socket.off('battle:started', onStarted);
             socket.off('battle:update', onUpdate);
             socket.off('battle:paused', onPaused);
             socket.off('battle:resumed', onResumed);
             socket.off('battle:finished', onFinished);
+            socket.off('battle:settled', onSettled);
             socket.off('battle:claimReady', onClaimReady);
             socket.off('connect', entra);
         };
@@ -161,19 +188,6 @@ export default function Battle() {
             const tokenId = extractTokenId(stato.you?.card, stato.you?.tokenId);
             const role = stato.role || (stato.isPlayer1 ? 'player1' : 'player2');
             const opponentWallet = stato.opponent?.walletAddress;
-
-            console.log('DEPOSIT DEBUG:', {
-                battleId,
-                matchIdOnChain: stato.matchIdOnChain,
-                role,
-                isPlayer1: stato.isPlayer1,
-                tokenId,
-                playerTokenId: stato.you?.tokenId,
-                cardKeys: stato.you?.card ? Object.keys(stato.you.card) : [],
-                opponentWallet,
-                escrowEnv: import.meta.env.VITE_BATTLE_ESCROW_ADDRESS,
-                nftEnv: import.meta.env.VITE_CARD_NFT_ADDRESS
-            });
 
             if (tokenId === null) {
                 throw new Error('tokenId mancante sulla carta: deposito on-chain saltato');
@@ -248,9 +262,7 @@ export default function Battle() {
             .then((data) => {
                 if (active) setCatalogo(data.cards || []);
             })
-            .catch(() => {
-                // Evita di sovrascrivere eventuali errori di battaglia/deposito
-            });
+            .catch(() => {});
         return () => {
             active = false;
         };
@@ -276,6 +288,16 @@ export default function Battle() {
         );
     };
 
+    if (risultato) {
+        return (
+            <BattleResult
+                risultato={risultato}
+                urlCarta={urlCarta}
+                onClose={tornaAlMenu}
+            />
+        );
+    }
+
     const miaImmagine = urlCarta(you.card);
     const immagineAvversario = urlCarta(opponent.card);
     const mioTurno = stato.state === 'IN_PROGRESS' && stato.currentPlayerId === you.userId;
@@ -294,6 +316,8 @@ export default function Battle() {
 
     return (
         <div className="battle-container">
+            {mostraCoinToss && stato.coinResult && <CoinToss snapshot={stato} />}
+
             <div className="battle-status">{testoStato}</div>
 
             {stato.state === 'WAITING_FOR_DEPOSITS' && (
@@ -371,27 +395,16 @@ export default function Battle() {
                 {log.slice(-4).map((riga, i) => <p key={i}>{riga}</p>)}
             </div>
 
-            {risultato && (
-                <div className="battle-result">
-                    <h2>
-                        {risultato.state === 'CANCELLED'
-                            ? 'Partita annullata'
-                            : isWinner ? 'Hai vinto!' : 'Hai perso'}
-                    </h2>
-                    <p>Motivo: {MOTIVI[risultato.reason] ?? risultato.reason}</p>
-
-                    {isWinner && claimData && (
-                        <button onClick={reclamaNft} disabled={claiming}>
-                            {claiming ? 'Claim su MetaMask...' : 'Reclama NFT'}
-                        </button>
-                    )}
-
-                    {claimTxHash && (
-                        <p className="battle-tx">Tx claim: {claimTxHash}</p>
-                    )}
-
-                    <button onClick={tornaAlMenu}>Torna al menu</button>
+            {isWinner && claimData && (
+                <div className="battle-claim-box">
+                    <button onClick={reclamaNft} disabled={claiming}>
+                        {claiming ? 'Claim su MetaMask...' : 'Reclama NFT'}
+                    </button>
                 </div>
+            )}
+
+            {claimTxHash && (
+                <p className="battle-tx">Tx claim: {claimTxHash}</p>
             )}
         </div>
     );
