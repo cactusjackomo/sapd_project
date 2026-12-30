@@ -6,6 +6,7 @@ import MatchMakingLoader from './pages/MatchMakingLoader';
 import Packs from './pages/Packs';
 import Battle from './pages/Battle';
 import SelectCard from './pages/SelectCard';
+import Info from "./pages/Info.jsx";
 
 
 import SocketConnector from './components/SocketConnector.jsx';
@@ -25,6 +26,7 @@ function App() {
                     <Route path="/home" element={<Home />} />
                     <Route path="/packs" element={<Packs />} />
                     <Route path="/select-card" element={<SelectCard />} />
+                    <Route path="/info" element={<Info />} />
                     <Route path="/loader" element={<MatchMakingLoader />} />
                     <Route path="/battle/:battleId" element={<Battle />} />
                     <Route path="*" element={<Navigate to="/" replace />} />

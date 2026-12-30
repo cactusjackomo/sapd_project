@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BrowserProvider, Contract } from 'ethers';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
+import {
+    getCachedCollection,
+    setCachedCollection
+} from '../services/collectionCache.js';
 import './SelectCard.css';
 import BattleCardDetails from './BattleCardDetails';
 
@@ -248,6 +252,68 @@ export default function SelectCard() {
         };
     }, [account]);
 
+    const loadOnChainCollection = useCallback(async (force = false, isCancelled = () => false) => {
+        if (!walletAddress || !CARD_NFT_ADDRESS || !window.ethereum) {
+            setCards([]);
+            setCardsError('');
+            return;
+        }
+
+        const normalizedWallet = String(walletAddress).trim().toLowerCase();
+        if (!force) {
+            const cached = getCachedCollection(normalizedWallet);
+            if (Array.isArray(cached) && cached.length > 0) {
+                setCards(cached);
+                setCardsError('');
+                setLoadingCards(false);
+                return;
+            }
+        }
+
+        setLoadingCards(true);
+        setCardsError('');
+        try {
+            const provider = new BrowserProvider(window.ethereum);
+            const contract = new Contract(CARD_NFT_ADDRESS, CARD_NFT_ABI, provider);
+            const latestBlock = await provider.getBlockNumber();
+            const filterToUser = contract.filters.Transfer(null, walletAddress);
+            const events = await queryEventsInChunks(
+                contract,
+                filterToUser,
+                latestBlock,
+                START_BLOCK
+            );
+            const candidateIds = [
+                ...new Set(events.map((ev) => ev.args.tokenId.toString()))
+            ];
+            const ownedCards = [];
+            for (const tokenId of candidateIds) {
+                const currentOwner = await contract.ownerOf(tokenId);
+                if (currentOwner.toLowerCase() !== normalizedWallet) continue;
+                const rawUri = await contract.tokenURI(tokenId);
+                const meta = await fetchMetadataFromIpfs(rawUri);
+                if (!meta) continue;
+                ownedCards.push({
+                    tokenId,
+                    name: meta.name ?? `Carta #${tokenId}`,
+                    description: meta.description ?? '',
+                    rawImageUri: meta.image ?? '',
+                    tipo: getAttribute(meta.attributes, 'Tipo'),
+                    rarita: getAttribute(meta.attributes, 'Rarità'),
+                    personaggio: getAttribute(meta.attributes, 'Personaggio')
+                });
+            }
+            if (!isCancelled()) {
+                setCachedCollection(normalizedWallet, ownedCards);
+                setCards(ownedCards);
+            }
+        } catch (err) {
+            if (!isCancelled()) setCardsError(err.message || 'Impossibile caricare la collezione NFT.');
+        } finally {
+            if (!isCancelled()) setLoadingCards(false);
+        }
+    }, [walletAddress]);
+
     useEffect(() => {
         if (!walletAddress || !CARD_NFT_ADDRESS || !window.ethereum) {
             setCards([]);
@@ -255,50 +321,9 @@ export default function SelectCard() {
             return;
         }
         let cancelled = false;
-        const loadOnChainCollection = async () => {
-            setLoadingCards(true);
-            setCardsError('');
-            try {
-                const provider = new BrowserProvider(window.ethereum);
-                const contract = new Contract(CARD_NFT_ADDRESS, CARD_NFT_ABI, provider);
-                const latestBlock = await provider.getBlockNumber();
-                const filterToUser = contract.filters.Transfer(null, walletAddress);
-                const events = await queryEventsInChunks(
-                    contract,
-                    filterToUser,
-                    latestBlock,
-                    START_BLOCK
-                );
-                const candidateIds = [
-                    ...new Set(events.map((ev) => ev.args.tokenId.toString()))
-                ];
-                const ownedCards = [];
-                for (const tokenId of candidateIds) {
-                    const currentOwner = await contract.ownerOf(tokenId);
-                    if (currentOwner.toLowerCase() !== walletAddress.toLowerCase()) continue;
-                    const rawUri = await contract.tokenURI(tokenId);
-                    const meta = await fetchMetadataFromIpfs(rawUri);
-                    if (!meta) continue;
-                    ownedCards.push({
-                        tokenId,
-                        name: meta.name ?? `Carta #${tokenId}`,
-                        description: meta.description ?? '',
-                        rawImageUri: meta.image ?? '',
-                        tipo: getAttribute(meta.attributes, 'Tipo'),
-                        rarita: getAttribute(meta.attributes, 'Rarità'),
-                        personaggio: getAttribute(meta.attributes, 'Personaggio')
-                    });
-                }
-                if (!cancelled) setCards(ownedCards);
-            } catch (err) {
-                if (!cancelled) setCardsError(err.message || 'Impossibile caricare la collezione NFT.');
-            } finally {
-                if (!cancelled) setLoadingCards(false);
-            }
-        };
-        loadOnChainCollection();
+        loadOnChainCollection(false, () => cancelled);
         return () => { cancelled = true; };
-    }, [walletAddress]);
+    }, [walletAddress, loadOnChainCollection]);
 
     const handleStartMatchmaking = () => {
         if (!selectedCard) return;
@@ -344,9 +369,21 @@ export default function SelectCard() {
                 <section className="rpg-window" aria-label="Selezione Carta">
                     <div className="rpg-window__header">
                         <h2 className="rpg-window__heading">Scegli la tua carta</h2>
-                        <button className="rpg-button" onClick={() => navigate('/home')}>
-                            Torna al menu
-                        </button>
+                        <div className="rpg-window__actions">
+                            {walletAddress && CARD_NFT_ADDRESS && (
+                                <button
+                                    type="button"
+                                    className="rpg-button"
+                                    onClick={() => loadOnChainCollection(true)}
+                                    disabled={loadingCards}
+                                >
+                                    Aggiorna
+                                </button>
+                            )}
+                            <button className="rpg-button" onClick={() => navigate('/home')}>
+                                Torna al menu
+                            </button>
+                        </div>
                     </div>
 
                     {catalogStatus === 'loading' && (

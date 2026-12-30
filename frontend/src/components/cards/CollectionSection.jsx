@@ -1,7 +1,10 @@
+import { useCallback, useEffect, useState } from 'react';
 
-import { useEffect, useState } from 'react';
-
-import { getOwnedCards, watchCollection } from '../../services/nftService.js';
+import { getOwnedCards } from '../../services/nftService.js';
+import {
+    getCachedCollection,
+    setCachedCollection
+} from '../../services/collectionCache.js';
 import { getFactionClass } from '../../constants/factions.js';
 
 import CardImage from './CardImage.jsx';
@@ -9,67 +12,96 @@ import CardPreview from './CardPreview.jsx';
 import './CollectionSection.css';
 
 export default function CollectionSection({ walletAddress }) {
-    const [cards, setCards] = useState([]);
+    const normalizedWallet = String(walletAddress || '').trim().toLowerCase();
+    const cachedInitial = normalizedWallet ? getCachedCollection(normalizedWallet) : null;
+
+    const [cards, setCards] = useState(cachedInitial ?? []);
     const [loadingCards, setLoadingCards] = useState(
-        Boolean(walletAddress)
+        Boolean(normalizedWallet) && !cachedInitial
     );
     const [cardsError, setCardsError] = useState('');
     const [selectedCard, setSelectedCard] = useState(null);
 
-    useEffect(() => {
-        setCards([]);
-        setCardsError('');
-        setSelectedCard(null);
-        setLoadingCards(false);
+    const caricaDaBlockchain = useCallback(async (force = false) => {
+        if (!normalizedWallet) return;
 
-        if (!walletAddress) return;
+        const cached = !force ? getCachedCollection(normalizedWallet) : null;
+        if (cached) {
+            setCards(cached);
+            setCardsError('');
+            setLoadingCards(false);
+            return;
+        }
+
+        setLoadingCards(true);
+        setCardsError('');
+
+        try {
+            const ownedCards = await getOwnedCards(walletAddress);
+            setCachedCollection(normalizedWallet, ownedCards);
+            setCards(ownedCards);
+            setCardsError('');
+        } catch (err) {
+            setCardsError(err.message || 'Impossibile caricare la collezione NFT.');
+        } finally {
+            setLoadingCards(false);
+        }
+    }, [normalizedWallet, walletAddress]);
+
+    useEffect(() => {
+        setSelectedCard(null);
+        setCardsError('');
+
+        if (!normalizedWallet) {
+            setCards([]);
+            setLoadingCards(false);
+            return;
+        }
 
         let cancelled = false;
-        let ultimaRichiesta = 0;
-        let timer;
+        const cached = getCachedCollection(normalizedWallet);
 
-        const carica = async (silenzioso = false) => {
-            const richiesta = ++ultimaRichiesta;
-            if (!silenzioso) setLoadingCards(true);
+        if (cached) {
+            setCards(cached);
+            setLoadingCards(false);
+            return;
+        }
 
-            try {
-                const ownedCards = await getOwnedCards(walletAddress);
-                if (cancelled || richiesta !== ultimaRichiesta) return;
+        setCards([]);
+        setLoadingCards(true);
+
+        getOwnedCards(walletAddress)
+            .then((ownedCards) => {
+                if (cancelled) return;
+                setCachedCollection(normalizedWallet, ownedCards);
                 setCards(ownedCards);
                 setCardsError('');
-            } catch (err) {
-                if (cancelled || richiesta !== ultimaRichiesta) return;
-                if (!silenzioso) {
-                    setCardsError(err.message || 'Impossibile caricare la collezione NFT.');
-                }
-            }
-            setLoadingCards(false);
-        };
-
-        const smetti = watchCollection(walletAddress, () => {
-            clearTimeout(timer);
-            timer = setTimeout(() => carica(true), 1000); // unisce più trasferimenti vicini
-        });
-
-        carica();
+            })
+            .catch((err) => {
+                if (cancelled) return;
+                setCardsError(err.message || 'Impossibile caricare la collezione NFT.');
+            })
+            .finally(() => {
+                if (!cancelled) setLoadingCards(false);
+            });
 
         return () => {
             cancelled = true;
-            clearTimeout(timer);
-            smetti();
         };
-    }, [walletAddress]);
+    }, [normalizedWallet, walletAddress]);
 
     return (
         <section
             className="rpg-window collection-section"
             aria-label="Collezione Carte"
         >
-            <h2 className="rpg-window__heading">
-                La tua Collezione
-            </h2>
+            <div className="collection-section__header">
+                <h2 className="rpg-window__heading">
+                    La tua Collezione
+                </h2>
+            </div>
 
-            {!walletAddress && (
+            {!normalizedWallet && (
                 <p className="rpg-error" role="alert">
                     Wallet associato all'account non disponibile.
                 </p>
@@ -87,13 +119,13 @@ export default function CollectionSection({ walletAddress }) {
                 </p>
             )}
 
-            {walletAddress && !loadingCards &&
+            {normalizedWallet && !loadingCards &&
                 !cardsError && cards.length === 0 && (
-                <p className="rpg-testo rpg-testo--secondario">
-                    Non hai ancora nessuna carta.
-                    Apri un pacchetto!
-                </p>
-            )}
+                    <p className="rpg-testo rpg-testo--secondario">
+                        Non hai ancora nessuna carta.
+                        Apri un pacchetto!
+                    </p>
+                )}
 
             {!loadingCards && !cardsError && cards.length > 0 && (
                 <ul className="rpg-carte">
@@ -127,6 +159,20 @@ export default function CollectionSection({ walletAddress }) {
                     })}
                 </ul>
             )}
+
+            {normalizedWallet && (
+                <div className="collection-section__footer">
+                    <button
+                        type="button"
+                        className="rpg-button rpg-button--small"
+                        onClick={() => caricaDaBlockchain(true)}
+                        disabled={loadingCards}
+                    >
+                        Aggiorna
+                    </button>
+                </div>
+            )}
+
             {selectedCard && (
                 <CardPreview
                     card={selectedCard}

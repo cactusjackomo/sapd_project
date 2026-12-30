@@ -1,0 +1,47 @@
+.info-card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.info-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 12px;
+}
+
+.info-step {
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: rgba(16, 20, 45, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    text-align: left;
+}
+
+.info-step strong {
+    display: block;
+    color: #ffd700;
+    margin-bottom: 4px;
+}
+
+.info-step p {
+    margin: 0;
+    color: #eef1f8;
+    line-height: 1.5;
+}
+
+.info-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: space-between;
+    font-size: 0.95rem;
+    color: #dce0eb;
+}
+
+.info-actions {
+    display: flex;
+    justify-content: center;
+}

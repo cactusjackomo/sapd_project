@@ -9,17 +9,16 @@ import CardImage from '../components/cards/CardImage.jsx';
 import { API_URL } from '../config/api.js';
 import { CARD_NFT_ADDRESS } from '../config/blockchain.js';
 import { getFactionClass } from '../constants/factions.js';
+import { invalidateCollectionCache } from '../services/collectionCache.js';
 
 import pacchettoImg from '../assets/pacchetto.svg';
 
 import './Packs.css';
 
-
-
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export default function Packs() {
-    const { authFetch } = useAuth();
+    const { authFetch, user } = useAuth();
     const navigate = useNavigate();
 
     const [packs, setPacks] = useState([]);
@@ -75,6 +74,7 @@ export default function Packs() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || 'Impossibile aprire il pacchetto');
             setRevealed(data.card);
+            invalidateCollectionCache(user?.walletAddress ?? data.card?.ownerAddress);
         } catch (err) {
             setErrore(err.message);
         } finally {

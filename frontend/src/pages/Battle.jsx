@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { socket } from '../socket.js';
 import { claimBattleRewards, depositCardForBattle } from '../utils/battleEscrowClient.js';
+import { invalidateCollectionCache } from '../services/collectionCache.js';
 import CoinToss from '../components/cards/CoinToss.jsx';
 import BattleResult from '../components/BattleResult.jsx';
 import './Battle.css';
@@ -55,7 +56,7 @@ export default function Battle() {
     const [claimData, setClaimData] = useState(null);
     const [claiming, setClaiming] = useState(false);
     const [claimTxHash, setClaimTxHash] = useState('');
-    const { authFetch } = useAuth();
+    const { authFetch, user } = useAuth();
     const [catalogo, setCatalogo] = useState([]);
 
     const depositoLockRef = useRef(false);
@@ -120,12 +121,16 @@ export default function Battle() {
             clearTimeout(coinTossTimerRef.current);
             setMostraCoinToss(false);
             setRisultato(dati.result);
+            if (dati.result?.state !== 'CANCELLED') {
+                invalidateCollectionCache(user?.walletAddress);
+            }
         };
         const onSettled = (payload) => {
             if (payload?.txHash) {
                 setClaimTxHash(payload.txHash);
                 aggiungiLog(`Settlement automatico completato: ${payload.txHash}`);
             }
+            invalidateCollectionCache(user?.walletAddress);
         };
         const onClaimReady = (payload) => {
             setClaimData(payload);
@@ -165,7 +170,7 @@ export default function Battle() {
             socket.off('battle:claimReady', onClaimReady);
             socket.off('connect', entra);
         };
-    }, [battleId, applica, aggiungiLog]);
+    }, [battleId, applica, aggiungiLog, user?.walletAddress]);
 
     useEffect(() => {
         if (scadenza === null) return;
@@ -175,7 +180,13 @@ export default function Battle() {
         return () => clearInterval(id);
     }, [scadenza]);
 
-    const tornaAlMenu = () => navigate('/home', { replace: true });
+    const tornaAlMenu = () => {
+        const wallet = stato?.you?.walletAddress || user?.walletAddress;
+        if (risultato?.state !== 'CANCELLED') {
+            invalidateCollectionCache(wallet);
+        }
+        navigate('/home', { replace: true });
+    };
 
     const depositaEConferma = async () => {
         if (!stato || stato.state !== 'WAITING_FOR_DEPOSITS') return;
@@ -230,6 +241,7 @@ export default function Battle() {
             const res = await claimBattleRewards(claimData);
             setClaimTxHash(res.txHash);
             setClaimData(null);
+            invalidateCollectionCache(stato?.you?.walletAddress || user?.walletAddress);
         } catch (err) {
             setErrore(err.message || 'Errore durante il claim su MetaMask');
         } finally {

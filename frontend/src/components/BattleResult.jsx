@@ -11,7 +11,7 @@ const MOTIVI = {
     DOUBLE_DISCONNECTION: 'Entrambi i giocatori disconnessi'
 };
 
-const ATTESA_POST_ANIMAZIONE_SEC = 15;
+const ATTESA_POST_ANIMAZIONE_SEC = 23;
 
 export default function BattleResult({ risultato, urlCarta, onClose }) {
     const annullata = risultato.state === 'CANCELLED';

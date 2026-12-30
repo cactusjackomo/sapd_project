@@ -7,7 +7,6 @@ import CollectionSection from '../components/cards/CollectionSection.jsx';
 
 import './Home.css';
 
-
 export default function Home() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -38,6 +37,7 @@ export default function Home() {
 
                             <div className="rpg-menu-grid">
                                 <button
+                                    type="button"
                                     className="rpg-button rpg-button--primary"
                                     onClick={() =>
                                         navigate('/select-card')
@@ -47,6 +47,7 @@ export default function Home() {
                                 </button>
 
                                 <button
+                                    type="button"
                                     className="rpg-button"
                                     onClick={() =>
                                         navigate('/packs')
@@ -56,6 +57,17 @@ export default function Home() {
                                 </button>
 
                                 <button
+                                    type="button"
+                                    className="rpg-button"
+                                    onClick={() =>
+                                        navigate('/info')
+                                    }
+                                >
+                                    Informazioni
+                                </button>
+
+                                <button
+                                    type="button"
                                     className="rpg-button"
                                     onClick={logout}
                                 >

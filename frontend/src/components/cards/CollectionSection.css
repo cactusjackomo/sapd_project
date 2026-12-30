@@ -105,6 +105,8 @@
    ========================================================= */
 
 .collection-section {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     --card-width: 200px;
     --card-overlap: -50px;
@@ -135,6 +137,16 @@
 
 .collection-section .rpg-carta__nome {
     font-size: clamp(9px, 1.5vw, 12px);
+}
+
+
+/* ---------- Footer / Bottone Aggiorna ---------- */
+
+.collection-section__footer {
+    display: flex;
+    justify-content: center;
+    margin-top: auto;
+    padding-top: 16px;
 }
 
 
@@ -229,4 +241,3 @@
 .collection-section .rpg-carta:focus-within {
     z-index: 20;
 }
-
