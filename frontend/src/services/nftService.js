@@ -152,3 +152,24 @@ export async function getOwnedCards(walletAddress) {
 
     return ownedCards;
 }
+
+export function watchCollection(walletAddress, onChange) {
+    if (!walletAddress || !CARD_NFT_ADDRESS || !window.ethereum) {
+        return () => {};
+    }
+
+    const provider = new BrowserProvider(window.ethereum);
+    const contract = new Contract(CARD_NFT_ADDRESS, CARD_NFT_ABI, provider);
+
+    const filtri = [
+        contract.filters.Transfer(walletAddress, null), // carte in uscita
+        contract.filters.Transfer(null, walletAddress)  // carte in entrata
+    ];
+    const attivi = filtri.map((filtro) => contract.on(filtro, onChange));
+
+    return () => {
+        Promise.allSettled(attivi)
+            .then(() => Promise.all(filtri.map((filtro) => contract.off(filtro, onChange))))
+            .catch(console.error);
+    };
+}

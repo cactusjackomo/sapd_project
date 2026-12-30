@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { getOwnedCards } from '../../services/nftService.js';
+import { getOwnedCards, watchCollection } from '../../services/nftService.js';
 import { getFactionClass } from '../../constants/factions.js';
 
 import CardImage from './CardImage.jsx';
@@ -25,34 +25,38 @@ export default function CollectionSection({ walletAddress }) {
         if (!walletAddress) return;
 
         let cancelled = false;
+        let ultimaRichiesta = 0;
+        let timer;
 
-        const loadOnChainCollection = async () => {
-            setLoadingCards(true);
+        const carica = async (silenzioso = false) => {
+            const richiesta = ++ultimaRichiesta;
+            if (!silenzioso) setLoadingCards(true);
 
             try {
                 const ownedCards = await getOwnedCards(walletAddress);
-
-                if (!cancelled) {
-                    setCards(ownedCards);
-                }
+                if (cancelled || richiesta !== ultimaRichiesta) return;
+                setCards(ownedCards);
+                setCardsError('');
             } catch (err) {
-                if (!cancelled) {
-                    setCardsError(
-                        err.message ||
-                        'Impossibile caricare la collezione NFT.'
-                    );
-                }
-            } finally {
-                if (!cancelled) {
-                    setLoadingCards(false);
+                if (cancelled || richiesta !== ultimaRichiesta) return;
+                if (!silenzioso) {
+                    setCardsError(err.message || 'Impossibile caricare la collezione NFT.');
                 }
             }
+            setLoadingCards(false);
         };
 
-        loadOnChainCollection();
+        const smetti = watchCollection(walletAddress, () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => carica(true), 1000); // unisce più trasferimenti vicini
+        });
+
+        carica();
 
         return () => {
             cancelled = true;
+            clearTimeout(timer);
+            smetti();
         };
     }, [walletAddress]);
 
