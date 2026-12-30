@@ -17,7 +17,7 @@ const generateToken = function(userId) {
 //Configurazione dei cookie
 const cookieOptions = {
     httpOnly: true,           // non accessibile da JS, quindi più sicuro
-    secure: false,             // vale solo su https, quando sviluppiamo in locale impostiamo su 'false'
+    secure: process.env.NODE_ENV === 'production', // online il cookie viaggia solo su https
     sameSite: 'Strict',       // protezione dai CSRF
     maxAge:7 * 24 * 60 * 60 * 1000     // durata refresh token: 7 giorni
 };

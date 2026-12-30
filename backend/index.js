@@ -22,6 +22,12 @@ if (!process.env.ACCESS_TOKEN || !process.env.REFRESH_ACCESS_TOKEN) {
     process.exit(1);
 }
 
+// Origini del frontend online, separate da virgola (es. https://nome.vercel.app)
+const originiConsentite = (process.env.FRONTEND_URL || '')
+    .split(',')
+    .map((url) => url.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
 const isLocalhostOrigin = (origin) => {
     if (!origin) return true; // richieste senza origin (es. Postman, curl, server-to-server)
     return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
@@ -29,7 +35,7 @@ const isLocalhostOrigin = (origin) => {
 
 const corsOptions = {
     origin: (origin, callback) => {
-        if (isLocalhostOrigin(origin)) {
+        if (isLocalhostOrigin(origin) || originiConsentite.includes(origin)) {
             callback(null, true);
         } else {
             callback(new Error(`Origine non consentita da CORS: ${origin}`));

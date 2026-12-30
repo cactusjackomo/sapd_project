@@ -1,10 +1,11 @@
 import { io } from 'socket.io-client';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+// Il WebSocket si collega direttamente al backend: Vercel non lo inoltra
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3000';
 
 let tokenCorrente = null;
 
-export const socket = io(API_URL, {
+export const socket = io(SOCKET_URL, {
     autoConnect: false,
     auth: (callback) => callback({ token: tokenCorrente })
 });

@@ -9,7 +9,7 @@ import {
 import './SelectCard.css';
 import BattleCardDetails from './BattleCardDetails';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:3000' : '');
 const CARD_NFT_ADDRESS = import.meta.env.VITE_CARD_NFT_ADDRESS || '';
 const PINATA_GATEWAY =
     import.meta.env.VITE_PINATA_GATEWAY ||
