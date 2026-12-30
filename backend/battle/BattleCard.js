@@ -8,6 +8,7 @@ export default class BattleCard {
         this.nome = card.nome;
         this.tipo = card.tipo;
         this.maxHp = card.hp;
+        this.tokenId = card.tokenId ?? card.nftTokenId ?? null;
         this.hp = card.hp;
         this.immagine = card.immagine;
         this.moves = [

@@ -1,10 +1,10 @@
 import Battle from './Battle.js';
 import BattleSession from './BattleSession.js';
+import { BattleState } from './BattleState.js';
 import { EventEmitter } from 'node:events';
 
-
 export default class BattleManager {
-    constructor(){
+    constructor() {
         this.battles = new Map();
         this.playerBattles = new Map();
         this.events = new EventEmitter();
@@ -13,40 +13,38 @@ export default class BattleManager {
     publishEvent(eventName, eventData) {
         const listeners = this.events.rawListeners(eventName);
 
-        for(const listener of listeners) {
+        for (const listener of listeners) {
             try {
                 listener.call(this.events, eventData);
             } catch (error) {
-                 console.error(`Errore durante la pubblicazione dell'evento ${eventName}:`, error)
+                console.error(`Errore durante la pubblicazione dell'evento ${eventName}:`, error);
             }
         }
     }
 
     publishBattleCreated(battle) {
         const eventData = Object.freeze({
-            battleId: battle.id, 
+            battleId: battle.id,
             playerIds: Object.freeze(
-                battle.players.map(
-                    player => player.userId
-                )
+                battle.players.map((player) => player.userId)
             )
         });
         this.publishEvent('battleCreated', eventData);
     }
 
-    getBattleCount(){
+    getBattleCount() {
         return this.battles.size;
     }
 
-    getPlayerCount(){
+    getPlayerCount() {
         return this.playerBattles.size;
     }
 
     createBattle(player1, player2) {
         const battle = new Battle(player1, player2);
 
-        for(const player of battle.players) {
-            if(this.isPlayerInBattle(player.userId)) {
+        for (const player of battle.players) {
+            if (this.isPlayerInBattle(player.userId)) {
                 throw new Error('Il giocatore è già impegnato in una battaglia');
             }
         }
@@ -55,7 +53,7 @@ export default class BattleManager {
         this.battles.set(battle.id, session);
 
         for (const player of battle.players) {
-            this.playerBattles.set(player.userId, battle.id);
+            this.playerBattles.set(String(player.userId), battle.id);
         }
 
         this.publishBattleCreated(battle);
@@ -72,7 +70,7 @@ export default class BattleManager {
     }
 
     isPlayerInBattle(userId) {
-        if(userId == null) {
+        if (userId == null) {
             return false;
         }
 
@@ -80,12 +78,11 @@ export default class BattleManager {
     }
 
     getBattleByPlayer(userId) {
-        if(!this.isPlayerInBattle(userId)) {
+        if (!this.isPlayerInBattle(userId)) {
             return null;
         }
 
         const battleId = this.playerBattles.get(String(userId));
-
         return this.getBattle(battleId);
     }
 
@@ -118,6 +115,15 @@ export default class BattleManager {
         const session = this.requireBattle(battleId);
         const result = session.start();
 
+        // Se la battaglia è già in IN_PROGRESS (es. coin toss saltato/istantaneo),
+        // assicurati che inizializzazione e timer del turno siano attivi.
+        if (session.battle.state === BattleState.IN_PROGRESS) {
+            session.markInitializationCompleted?.();
+            if (!session.turnManager.isRunning()) {
+                session.startTurnTimer();
+            }
+        }
+
         return {
             battleId: session.battle.id,
             state: session.battle.state,
@@ -139,7 +145,7 @@ export default class BattleManager {
     surrender(battleId, userId) {
         const session = this.requireBattle(battleId);
         session.battle.getPlayer(userId);
-        
+
         return session.surrender(userId);
     }
 
@@ -159,78 +165,66 @@ export default class BattleManager {
 
     isBattleConcluded(battleId) {
         const session = this.requireBattle(battleId);
-
         return session.battle.isConcluded();
     }
 
     getBattleResult(battleId) {
         const session = this.requireBattle(battleId);
-
         return session.battle.getFinalResult();
     }
 
     cancelBattle(battleId) {
         const session = this.requireBattle(battleId);
-
         return session.cancel();
     }
 
     confirmSettlement(battleId) {
         const session = this.requireBattle(battleId);
-
         return session.battle.confirmSettlement();
     }
 
     confirmRefund(battleId, userId) {
         const session = this.requireBattle(battleId);
-
         return session.battle.confirmRefund(userId);
     }
 
     areRefundsCompleted(battleId) {
         const session = this.requireBattle(battleId);
-         
         return session.battle.areRefundsCompleted();
     }
 
     canRemoveBattle(battleId) {
         const session = this.requireBattle(battleId);
-
         return session.battle.canBeRemoved();
     }
 
     removeBattle(battleId) {
+        const session = this.requireBattle(battleId);
+        const battle = session.battle;
 
-    const session = this.requireBattle(battleId);
-    const battle = session.battle;
-
-    if (!battle.canBeRemoved()) {
-        throw new Error('La battaglia non può ancora essere rimossa');
-    }
-
-    const result = battle.getFinalResult();
-    session.stop();
-
-    for (const player of battle.players) {
-        if (this.playerBattles.get(player.userId) === battleId) {
-            this.playerBattles.delete(player.userId);
+        if (!battle.canBeRemoved()) {
+            throw new Error('La battaglia non può ancora essere rimossa');
         }
+
+        const result = battle.getFinalResult();
+        session.stop();
+
+        for (const player of battle.players) {
+            const key = String(player.userId);
+            if (this.playerBattles.get(key) === battleId) {
+                this.playerBattles.delete(key);
+            }
+        }
+
+        this.battles.delete(battleId);
+        return result;
     }
 
-    this.battles.delete(battleId);
-
-    return result;
-}
-
-
-
-     hasBattle(battleId){
+    hasBattle(battleId) {
         return this.battles.has(battleId);
     }
 
     getBattle(battleId) {
         return this.battles.get(battleId) ?? null;
     }
-    
-
 }

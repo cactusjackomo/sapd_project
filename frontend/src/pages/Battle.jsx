@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import CoinToss from '../components/cards/CoinToss.jsx';
-import BattleResult from '../components/BattleResult.jsx';
 import { socket } from '../socket.js';
+import { claimBattleRewards, depositCardForBattle } from '../utils/battleEscrowClient.js';
 import './Battle.css';
-
 
 const MOTIVI = {
     KNOCKOUT: 'carta sconfitta',
@@ -21,44 +19,63 @@ const GATEWAY =
     import.meta.env.VITE_PINATA_GATEWAY ||
     'https://crimson-academic-cockroach-686.mypinata.cloud/ipfs/';
 
+function extractTokenId(card, playerTokenId) {
+    const raw =
+        card?.tokenId ??
+        card?.nftTokenId ??
+        card?.token_id ??
+        card?.nftId ??
+        card?.nft?.tokenId ??
+        playerTokenId;
+
+    if (raw === undefined || raw === null) return null;
+    const normalized = String(raw).trim();
+    if (normalized === '' || normalized === 'undefined' || normalized === 'null') {
+        return null;
+    }
+    return normalized;
+}
+
 export default function Battle() {
     const { battleId } = useParams();
     const navigate = useNavigate();
 
-    const [stato, setStato] = useState(null); // stato della battaglia inviato dal server
+    const [stato, setStato] = useState(null);
     const [log, setLog] = useState([]);
     const [risultato, setRisultato] = useState(null);
-    const [settlement, setSettlement] = useState(null);
     const [errore, setErrore] = useState('');
-    const [scadenza, setScadenza] = useState(null); // quando scade il turno (orologio del browser)
+    const [scadenza, setScadenza] = useState(null);
     const [secondi, setSecondi] = useState(null);
     const [confermaResa, setConfermaResa] = useState(false);
+    const [depositoInCorso, setDepositoInCorso] = useState(false);
+    const [depositoCompletato, setDepositoCompletato] = useState(false);
+    const [claimData, setClaimData] = useState(null);
+    const [claiming, setClaiming] = useState(false);
+    const [claimTxHash, setClaimTxHash] = useState('');
     const { authFetch } = useAuth();
     const [catalogo, setCatalogo] = useState([]);
 
+    const depositoLockRef = useRef(false);
 
     const applica = useCallback((nuovo) => {
         setStato(nuovo);
-        setScadenza(
-            nuovo.initializationCompleted === true &&
-            nuovo.state === 'IN_PROGRESS' &&
-            nuovo.remainingMs != null
-                ? Date.now() + nuovo.remainingMs
-                : null
-        );
+        if (nuovo?.you?.deposited) {
+            setDepositoCompletato(true);
+        }
+        if (nuovo?.state === 'IN_PROGRESS' && typeof nuovo.remainingMs === 'number' && nuovo.remainingMs > 0) {
+            setScadenza(Date.now() + nuovo.remainingMs);
+        } else {
+            setScadenza(null);
+            setSecondi(nuovo?.state === 'IN_PROGRESS' ? 0 : null);
+        }
     }, []);
 
     const aggiungiLog = useCallback((testo) => {
         setLog((precedente) => [...precedente, testo].slice(-20));
     }, []);
 
-    // Entra nella stanza e segnala "pronto"; si ripete se la connessione cade e torna
     useEffect(() => {
         const nomeDi = (snap, userId) => (snap.you.userId === userId ? snap.you : snap.opponent).username;
-
-        const onCoinToss = (dati) => {
-            applica(dati.snapshot);
-        };
 
         const onStarted = (dati) => {
             aggiungiLog('La battaglia ha inizio!');
@@ -87,28 +104,10 @@ export default function Battle() {
             aggiungiLog('La battaglia riprende');
             applica(dati.snapshot);
         };
-        const onFinished = (dati) => {
-            setRisultato(dati.result);
-            setSettlement({
-                status: 'pending'
-            });
-        };
-
-        const onSettled = (dati) => {
-            if (dati.battleId !== battleId) return;
-            setSettlement({
-                status: 'completed',
-                simulated: dati.simulated
-            });
-        };
-
-        const onSettlementError = (dati) => {
-            if (dati.battleId !== battleId) return;
-
-            setSettlement({
-                status: 'error',
-                message: dati.message
-            });
+        const onFinished = (dati) => setRisultato(dati.result);
+        const onClaimReady = (payload) => {
+            setClaimData(payload);
+            aggiungiLog('Esito firmato dal server: puoi reclamare gli NFT su MetaMask.');
         };
 
         const entra = () => {
@@ -118,54 +117,113 @@ export default function Battle() {
                     return;
                 }
                 applica(rispostaJoin.snapshot);
-
-                socket.emit('battle:ready', { battleId }, (rispostaReady) => {
-                    if (rispostaReady?.ok) applica(rispostaReady.snapshot);
-                    else setErrore(rispostaReady?.message || 'Impossibile iniziare la battaglia');
-                });
             });
         };
 
-        socket.on('battle:coin-toss', onCoinToss);
         socket.on('battle:started', onStarted);
         socket.on('battle:update', onUpdate);
         socket.on('battle:paused', onPaused);
         socket.on('battle:resumed', onResumed);
         socket.on('battle:finished', onFinished);
-        socket.on('battle:settled', onSettled);
-        socket.on('battle:settlement-error',onSettlementError);
+        socket.on('battle:claimReady', onClaimReady);
         socket.on('connect', entra);
         entra();
 
         return () => {
-            socket.off('battle:coin-toss', onCoinToss);
             socket.off('battle:started', onStarted);
             socket.off('battle:update', onUpdate);
             socket.off('battle:paused', onPaused);
             socket.off('battle:resumed', onResumed);
             socket.off('battle:finished', onFinished);
-            socket.off('battle:settled', onSettled);
-            socket.off('battle:settlement-error', onSettlementError);
+            socket.off('battle:claimReady', onClaimReady);
             socket.off('connect', entra);
         };
     }, [battleId, applica, aggiungiLog]);
 
-    // Conto alla rovescia del turno
     useEffect(() => {
         if (scadenza === null) return;
         const aggiorna = () => setSecondi(Math.max(0, Math.ceil((scadenza - Date.now()) / 1000)));
+        aggiorna();
         const id = setInterval(aggiorna, 250);
         return () => clearInterval(id);
     }, [scadenza]);
 
     const tornaAlMenu = () => navigate('/home', { replace: true });
 
+    const depositaEConferma = async () => {
+        if (!stato || stato.state !== 'WAITING_FOR_DEPOSITS') return;
+        if (depositoLockRef.current || depositoInCorso || depositoCompletato || stato.you?.deposited) return;
+
+        depositoLockRef.current = true;
+        setErrore('');
+        setDepositoInCorso(true);
+        try {
+            const tokenId = extractTokenId(stato.you?.card, stato.you?.tokenId);
+            const role = stato.role || (stato.isPlayer1 ? 'player1' : 'player2');
+            const opponentWallet = stato.opponent?.walletAddress;
+
+            console.log('DEPOSIT DEBUG:', {
+                battleId,
+                matchIdOnChain: stato.matchIdOnChain,
+                role,
+                isPlayer1: stato.isPlayer1,
+                tokenId,
+                playerTokenId: stato.you?.tokenId,
+                cardKeys: stato.you?.card ? Object.keys(stato.you.card) : [],
+                opponentWallet,
+                escrowEnv: import.meta.env.VITE_BATTLE_ESCROW_ADDRESS,
+                nftEnv: import.meta.env.VITE_CARD_NFT_ADDRESS
+            });
+
+            if (tokenId === null) {
+                throw new Error('tokenId mancante sulla carta: deposito on-chain saltato');
+            }
+
+            const txInfo = await depositCardForBattle({
+                matchId: stato.matchIdOnChain || battleId,
+                tokenId,
+                role,
+                opponentWallet
+            });
+            console.log('DEPOSIT TX CONFIRMED:', txInfo);
+
+            await new Promise((resolve, reject) => {
+                socket.emit('battle:ready', { battleId }, (rispostaReady) => {
+                    if (rispostaReady?.ok) {
+                        applica(rispostaReady.snapshot);
+                        resolve();
+                    } else {
+                        reject(new Error(rispostaReady?.message || 'Impossibile confermare il deposito'));
+                    }
+                });
+            });
+
+            setDepositoCompletato(true);
+        } catch (err) {
+            console.error('DEPOSIT ERROR:', err);
+            setErrore(err.message || 'Errore durante il deposito su MetaMask');
+        } finally {
+            setDepositoInCorso(false);
+            depositoLockRef.current = false;
+        }
+    };
+
+    const reclamaNft = async () => {
+        if (!claimData) return;
+        setErrore('');
+        setClaiming(true);
+        try {
+            const res = await claimBattleRewards(claimData);
+            setClaimTxHash(res.txHash);
+            setClaimData(null);
+        } catch (err) {
+            setErrore(err.message || 'Errore durante il claim su MetaMask');
+        } finally {
+            setClaiming(false);
+        }
+    };
+
     const usaMossa = (mossa) => {
-
-    console.log('MOSSA PREMUTA:', mossa);
-
-    console.log('MOSSE DISPONIBILI:', stato.you.card.mosse);
-
         setErrore('');
         socket.emit(
             'battle:move',
@@ -184,10 +242,18 @@ export default function Battle() {
     };
 
     useEffect(() => {
+        let active = true;
         authFetch(`${API_URL}/api/cards`)
             .then((res) => (res.ok ? res.json() : Promise.reject()))
-            .then((data) => setCatalogo(data.cards))
-            .catch(() => setErrore('Immagine della carta non disponibile'));
+            .then((data) => {
+                if (active) setCatalogo(data.cards || []);
+            })
+            .catch(() => {
+                // Evita di sovrascrivere eventuali errori di battaglia/deposito
+            });
+        return () => {
+            active = false;
+        };
     }, [authFetch]);
 
     if (!stato) {
@@ -199,27 +265,10 @@ export default function Battle() {
         );
     }
 
-    if (
-        !risultato &&
-        stato.coinResult &&
-        (
-            stato.state === 'COIN_TOSS' ||
-            stato.initializationCompleted === false
-        )
-    ) {
-        return (
-            <CoinToss
-                key={battleId}
-                snapshot={stato}
-            />
-        );
-    }
-
-
     const { you, opponent } = stato;
     const urlCarta = (carta) => {
-        const immagine = carta.immagine
-            || catalogo.find((c) => c.nome === carta.nome)?.immagine;
+        const immagine =
+            carta?.immagine || catalogo.find((c) => c.nome === carta?.nome)?.immagine;
 
         return immagine?.replace(
             /^ipfs:\/\/(ipfs\/)?/,
@@ -227,81 +276,42 @@ export default function Battle() {
         );
     };
 
-    if (risultato) {
-        return (
-            <BattleResult
-                key={battleId}
-                risultato={risultato}
-                settlement={settlement}
-                urlCarta={urlCarta}
-                onClose={tornaAlMenu}
-            />
-        );
-    }
-
-
     const miaImmagine = urlCarta(you.card);
     const immagineAvversario = urlCarta(opponent.card);
-    const mioTurno =
-    stato.initializationCompleted === true &&
-    stato.state === 'IN_PROGRESS' &&
-    stato.currentPlayerId === you.userId;
+    const mioTurno = stato.state === 'IN_PROGRESS' && stato.currentPlayerId === you.userId;
+    const isWinner =
+        risultato && risultato.state !== 'CANCELLED' && risultato.winner?.userId === you.userId;
 
     let testoStato = '';
-    if (stato.state === 'WAITING_FOR_DEPOSITS') testoStato = "In attesa dell'avversario...";
+    if (stato.state === 'WAITING_FOR_DEPOSITS') testoStato = 'Deposita la carta e conferma per iniziare...';
     if (stato.state === 'IN_PROGRESS') {
         testoStato = mioTurno ? 'Tocca a te!' : `Tocca a ${opponent.username}`;
+        if (secondi !== null) testoStato += ` (${secondi}s)`;
     }
-    if (stato.state === 'PAUSED') testoStato = "L'avversario è disconnesso: attendo il rientro";
+    if (stato.state === 'PAUSED') testoStato = "L'avversario si è disconnesso: attendo il rientro";
+
+    const giaDepositato = depositoCompletato || Boolean(you?.deposited);
 
     return (
         <div className="battle-container">
-            <div className={`battle-status ${
-                stato.state === 'IN_PROGRESS'
-                    ? mioTurno
-                        ? 'battle-status--player'
-                        : 'battle-status--enemy'
-                    : ''
-            }`}>
+            <div className="battle-status">{testoStato}</div>
 
-                <p className="battle-status__text">
-                    {testoStato}
-                </p>
-
-                {stato.state === 'IN_PROGRESS' &&
-                    stato.initializationCompleted === true &&
-                    scadenza !== null &&
-                    secondi !== null && (
-
-                    <>
-                        <span className={`battle-status__timer ${
-                            secondi <= 5
-                                ? 'battle-status__timer--danger'
-                                : ''
-                        }`}>
-                            {String(Math.floor(secondi / 60)).padStart(2, '0')}:
-                            {String(secondi % 60).padStart(2, '0')}
-                        </span>
-
-                        <div className="battle-status__track">
-                            <div
-                                className={`battle-status__fill ${
-                                    secondi <= 5
-                                        ? 'battle-status__fill--danger'
-                                        : ''
-                                }`}
-                                style={{
-                                    width: `${Math.min(100, Math.max(0, secondi / 30 * 100))}%`
-                                }}
-                            />
-                        </div>
-                    </>
-                )}
-
-            </div>
+            {stato.state === 'WAITING_FOR_DEPOSITS' && (
+                <div className="battle-deposit-box">
+                    <button
+                        onClick={depositaEConferma}
+                        disabled={depositoInCorso || giaDepositato}
+                    >
+                        {depositoInCorso
+                            ? 'Approva e deposita su MetaMask...'
+                            : giaDepositato
+                                ? 'Deposito confermato'
+                                : 'Deposita NFT e pronto'}
+                    </button>
+                </div>
+            )}
 
             <div className="fighter-zone enemy">
-
                 <p className="fighter-owner">{opponent.username}</p>
                 <progress value={opponent.card.hp} max={opponent.card.maxHp} />
                 <span>{opponent.card.hp} / {opponent.card.maxHp} HP</span>
@@ -311,7 +321,6 @@ export default function Battle() {
             </div>
 
             <div className="fighter-zone player">
-
                 <p className="fighter-owner">{you.username}</p>
                 <progress value={you.card.hp} max={you.card.maxHp} />
                 <span>{you.card.hp} / {you.card.maxHp} HP</span>
@@ -321,58 +330,28 @@ export default function Battle() {
                 )}
 
                 <div className="moves-panel">
-
                     {you.card.mosse.map((mossa) => {
-
                         const isComune = mossa.categoria === 'Comune';
-
-                        const esaurita =
-                            isComune && you.card.mossaComuneEsaurita;
-
-                        const bloccata =
-                            isComune && you.card.mossaComuneBloccata;
-
-                        const utilizziRimanenti =
-                            you.card.mossaComuneUtilizziRimanenti;
-
-                        const utilizziMassimi =
-                            you.card.mossaComuneUtilizziMassimi;
+                        const esaurita = isComune && you.card.mossaComuneEsaurita;
+                        const bloccata = isComune && you.card.mossaComuneBloccata;
+                        const utilizziRimanenti = you.card.mossaComuneUtilizziRimanenti;
+                        const utilizziMassimi = you.card.mossaComuneUtilizziMassimi;
 
                         return (
-
                             <button
                                 key={mossa.id}
                                 onClick={() => usaMossa(mossa)}
-                                disabled={
-                                    !mioTurno ||
-                                    esaurita ||
-                                    bloccata
-                                }
+                                disabled={!mioTurno || esaurita || bloccata}
                             >
-
                                 {mossa.nome}
-
-                                {mossa.danno
-                                    ? ` (${mossa.danno} DMG)`
-                                    : ''
-                                }
-
+                                {mossa.danno ? ` (${mossa.danno} DMG)` : ''}
                                 {isComune && utilizziMassimi != null
                                     ? ` (${utilizziRimanenti}/${utilizziMassimi})`
-                                    : ''
-                                }
-
-                                {esaurita
-                                    ? ' - Esaurita'
-                                    : bloccata
-                                        ? ' - Bloccata'
-                                        : ''
-                                }
-
+                                    : ''}
+                                {esaurita ? ' - Esaurita' : bloccata ? ' - Bloccata' : ''}
                             </button>
                         );
                     })}
-
                 </div>
 
                 {stato.state === 'IN_PROGRESS' && !confermaResa && (
@@ -387,27 +366,33 @@ export default function Battle() {
                 )}
             </div>
 
-           <div className="battle-log">
+            <div className="battle-log">
+                {errore && <p className="battle-errore">{errore}</p>}
+                {log.slice(-4).map((riga, i) => <p key={i}>{riga}</p>)}
+            </div>
 
-                <h3 className="battle-log__title">
-                    Registro battaglia
-                </h3>
+            {risultato && (
+                <div className="battle-result">
+                    <h2>
+                        {risultato.state === 'CANCELLED'
+                            ? 'Partita annullata'
+                            : isWinner ? 'Hai vinto!' : 'Hai perso'}
+                    </h2>
+                    <p>Motivo: {MOTIVI[risultato.reason] ?? risultato.reason}</p>
 
-                <div className="battle-log__content">
-
-                    {errore && (
-                        <p className="battle-errore">
-                            {errore}
-                        </p>
+                    {isWinner && claimData && (
+                        <button onClick={reclamaNft} disabled={claiming}>
+                            {claiming ? 'Claim su MetaMask...' : 'Reclama NFT'}
+                        </button>
                     )}
 
-                    {log.slice(-4).map((riga, i) => (
-                        <p key={i}>{riga}</p>
-                    ))}
+                    {claimTxHash && (
+                        <p className="battle-tx">Tx claim: {claimTxHash}</p>
+                    )}
 
+                    <button onClick={tornaAlMenu}>Torna al menu</button>
                 </div>
-
-            </div>
+            )}
         </div>
     );
 }

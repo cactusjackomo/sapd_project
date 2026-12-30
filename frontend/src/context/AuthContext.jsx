@@ -3,7 +3,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import { useNavigate } from 'react-router-dom';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-const AUTH_URL = `${API_URL}/api/auth`; // adatta il prefisso a come monti le routes
+const AUTH_URL = `${API_URL}/api/auth`;
 
 const AuthContext = createContext(null);
 
@@ -22,23 +22,10 @@ export function AuthProvider({ children }) {
             });
             if (!res.ok) throw new Error('Refresh fallito');
             const data = await res.json();
-
-            const userRes = await fetch(`${AUTH_URL}/me`, {
-                headers: {
-                    Authorization: `Bearer ${data.accessToken}`
-                },
-                credentials: 'include'
-            });
-
-            if (!userRes.ok) {
-                throw new Error('Recupero utente fallito');
-            }
-
-            const userData = await userRes.json();
-
             setToken(data.accessToken);
-            setUser(userData.user);
-
+            if (data.user) {
+                setUser(data.user);
+            }
             return data.accessToken;
         } catch {
             setToken(null);
@@ -52,13 +39,13 @@ export function AuthProvider({ children }) {
         refreshAccessToken().finally(() => setLoading(false));
     }, [refreshAccessToken]);
 
-    // Salva i dati della sessione dopo l'autenticazione tramite MetaMask
-    const login = (accessToken, userData) => {
+    // Da chiamare dopo login/registrazione con la risposta del backend
+    const login = useCallback((accessToken, userData) => {
         setToken(accessToken);
         setUser(userData);
-    };
+    }, []);
 
-    const logout = async () => {
+    const logout = useCallback(async () => {
         try {
             await fetch(`${AUTH_URL}/logout`, {
                 method: 'POST',
@@ -70,18 +57,33 @@ export function AuthProvider({ children }) {
         setToken(null);
         setUser(null);
         navigate('/');
-    };
+    }, [navigate]);
 
-    // fetch con access token; se scaduto lo rinnova e riprova una volta
+    // fetch con access token; evita di inviare "Bearer null" e rinnova se scaduto
     const authFetch = useCallback(async (url, options = {}) => {
+        let activeToken = token;
+
+        if (!activeToken) {
+            activeToken = await refreshAccessToken();
+            if (!activeToken) {
+                return new Response(JSON.stringify({ message: 'Non autenticato' }), {
+                    status: 401,
+                    headers: { 'Content-Type': 'application/json' },
+                });
+            }
+        }
+
         const doFetch = (t) =>
             fetch(url, {
                 ...options,
                 credentials: 'include',
-                headers: { ...options.headers, Authorization: `Bearer ${t}` },
+                headers: {
+                    ...options.headers,
+                    Authorization: `Bearer ${t}`,
+                },
             });
 
-        let res = await doFetch(token);
+        let res = await doFetch(activeToken);
         if (res.status === 401) {
             const newToken = await refreshAccessToken();
             if (!newToken) return res;
@@ -90,14 +92,28 @@ export function AuthProvider({ children }) {
         return res;
     }, [token, refreshAccessToken]);
 
+    // Se, finito il controllo iniziale, non c'è token: torna al login
+    useEffect(() => {
+        if (loading) return;
+        const publicPaths = ['/'];
+        if (!token && !publicPaths.includes(window.location.pathname)) {
+            navigate('/');
+        }
+    }, [token, loading, navigate]);
 
-
+    // Fa logout solo se l'utente cambia davvero wallet su MetaMask
     useEffect(() => {
         if (!window.ethereum) return;
-        const onChange = () => logout();
+        const onChange = (accounts) => {
+            if (!accounts || accounts.length === 0) return;
+            const currentWallet = user?.walletAddress?.toLowerCase();
+            if (currentWallet && accounts[0].toLowerCase() !== currentWallet) {
+                logout();
+            }
+        };
         window.ethereum.on('accountsChanged', onChange);
         return () => window.ethereum.removeListener('accountsChanged', onChange);
-    }, [logout]);
+    }, [logout, user?.walletAddress]);
 
     return (
         <AuthContext.Provider value={{ token, user, loading, login, logout, authFetch }}>
