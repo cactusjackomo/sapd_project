@@ -2,7 +2,8 @@ import { Contract, JsonRpcProvider, Wallet, ZeroAddress, getAddress, id, isHexSt
 import ErroreGiocatore from '../utils/ErroreGiocatore.js';
 
 const ESCROW_ABI = [
-    'function matches(bytes32) view returns (address player1, address player2, uint256 tokenId1, uint256 tokenId2, bool isLocked)'
+    'function matches(bytes32) view returns (address player1, address player2, uint256 tokenId1, uint256 tokenId2, bool isLocked)',
+    'function settle(bytes32 matchId, address winner, uint256 deadline, bytes calldata signature) external'
 ];
 
 const EIP712_DOMAIN_NAME = 'BattleEscrow';
@@ -16,6 +17,7 @@ const SETTLE_TYPES = {
 };
 
 const simulato = () => process.env.DEPOSIT_MODE === 'simulated';
+const autoSettleOnChain = () => process.env.AUTO_SETTLE_ON_CHAIN !== 'false';
 
 let cachedProvider;
 let cachedProviderUrl;
@@ -61,6 +63,11 @@ function getEscrowReadContract() {
     return new Contract(getEscrowAddress(), ESCROW_ABI, getProvider());
 }
 
+function getEscrowWriteContract() {
+    const signer = getSignerWallet().connect(getProvider());
+    return new Contract(getEscrowAddress(), ESCROW_ABI, signer);
+}
+
 /**
  * Converte l'identificativo della battaglia in bytes32 compatibile col contratto.
  * Se battle.matchIdOnChain (o battle.id) è già un bytes32 hex, lo usa; altrimenti lo hasha con keccak256.
@@ -97,8 +104,19 @@ function extractTokenId(player) {
 }
 
 function extractWinnerAddress(battle) {
-    const winner = battle?.winner ?? battle?.getFinalResult?.()?.winner;
-    const wallet = winner?.walletAddress ?? winner?.wallet;
+    const winner = battle?.winner;
+    let wallet = winner?.walletAddress ?? winner?.wallet;
+
+    if (!wallet) {
+        const winnerId = winner?.userId ?? winner?.id ?? battle?.winnerId;
+        if (winnerId != null && Array.isArray(battle?.players)) {
+            const matchedPlayer = battle.players.find(
+                (p) => String(p.userId) === String(winnerId)
+            );
+            wallet = matchedPlayer?.walletAddress ?? matchedPlayer?.wallet;
+        }
+    }
+
     if (!wallet) {
         throw new Error('Wallet del vincitore non disponibile per la firma');
     }
@@ -181,7 +199,7 @@ export async function verifyDeposit(battle, player) {
 }
 
 /**
- * Genera il pacchetto di firma EIP-712 per consentire al vincitore di chiamare settle() su MetaMask.
+ * Genera la firma EIP-712 e, se AUTO_SETTLE_ON_CHAIN è attivo, invia settle() on-chain col backend signer.
  */
 export async function settle(battle, { ttlSeconds = 900 } = {}) {
     if (simulato()) {
@@ -193,8 +211,14 @@ export async function settle(battle, { ttlSeconds = 900 } = {}) {
     const winner = extractWinnerAddress(battle);
     const escrowAddress = getEscrowAddress();
     const chainId = getChainId();
-    const deadline = Math.floor(Date.now() / 1000) + ttlSeconds;
 
+    const readContract = getEscrowReadContract();
+    const m = await readContract.matches(matchId);
+    if (m.player1 === ZeroAddress || !m.isLocked) {
+        throw new Error(`Impossibile firmare il settlement: match ${matchId} non è locked su BattleEscrow`);
+    }
+
+    const deadline = Math.floor(Date.now() / 1000) + ttlSeconds;
     const signature = await signMatchSettlement({
         escrowAddress,
         chainId,
@@ -203,13 +227,24 @@ export async function settle(battle, { ttlSeconds = 900 } = {}) {
         deadline
     });
 
+    let txHash = null;
+    if (autoSettleOnChain()) {
+        const writeContract = getEscrowWriteContract();
+        const tx = await writeContract.settle(matchId, winner, BigInt(deadline), signature);
+        const receipt = await tx.wait();
+        txHash = receipt.hash;
+        console.log('SETTLE TX CONFIRMED:', { matchId, winner, txHash });
+    }
+
     return {
         escrowAddress,
         chainId,
         matchId,
         winner,
         deadline,
-        signature
+        signature,
+        txHash,
+        settledOnChain: Boolean(txHash)
     };
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { socket } from '../socket.js';
@@ -55,13 +55,19 @@ export default function Battle() {
     const { authFetch } = useAuth();
     const [catalogo, setCatalogo] = useState([]);
 
+    const depositoLockRef = useRef(false);
+
     const applica = useCallback((nuovo) => {
         setStato(nuovo);
-        setScadenza(
-            nuovo.state === 'IN_PROGRESS' && nuovo.remainingMs != null
-                ? Date.now() + nuovo.remainingMs
-                : null
-        );
+        if (nuovo?.you?.deposited) {
+            setDepositoCompletato(true);
+        }
+        if (nuovo?.state === 'IN_PROGRESS' && typeof nuovo.remainingMs === 'number' && nuovo.remainingMs > 0) {
+            setScadenza(Date.now() + nuovo.remainingMs);
+        } else {
+            setScadenza(null);
+            setSecondi(nuovo?.state === 'IN_PROGRESS' ? 0 : null);
+        }
     }, []);
 
     const aggiungiLog = useCallback((testo) => {
@@ -145,7 +151,10 @@ export default function Battle() {
     const tornaAlMenu = () => navigate('/home', { replace: true });
 
     const depositaEConferma = async () => {
-        if (!stato) return;
+        if (!stato || stato.state !== 'WAITING_FOR_DEPOSITS') return;
+        if (depositoLockRef.current || depositoInCorso || depositoCompletato || stato.you?.deposited) return;
+
+        depositoLockRef.current = true;
         setErrore('');
         setDepositoInCorso(true);
         try {
@@ -195,6 +204,7 @@ export default function Battle() {
             setErrore(err.message || 'Errore durante il deposito su MetaMask');
         } finally {
             setDepositoInCorso(false);
+            depositoLockRef.current = false;
         }
     };
 
@@ -280,6 +290,8 @@ export default function Battle() {
     }
     if (stato.state === 'PAUSED') testoStato = "L'avversario si è disconnesso: attendo il rientro";
 
+    const giaDepositato = depositoCompletato || Boolean(you?.deposited);
+
     return (
         <div className="battle-container">
             <div className="battle-status">{testoStato}</div>
@@ -288,11 +300,11 @@ export default function Battle() {
                 <div className="battle-deposit-box">
                     <button
                         onClick={depositaEConferma}
-                        disabled={depositoInCorso || depositoCompletato}
+                        disabled={depositoInCorso || giaDepositato}
                     >
                         {depositoInCorso
                             ? 'Approva e deposita su MetaMask...'
-                            : depositoCompletato
+                            : giaDepositato
                                 ? 'Deposito confermato'
                                 : 'Deposita NFT e pronto'}
                     </button>

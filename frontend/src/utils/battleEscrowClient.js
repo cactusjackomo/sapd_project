@@ -96,12 +96,15 @@ export async function depositCardForBattle({
     const escrow = new Contract(escrowAddress, ESCROW_ABI, signer);
 
     // 1. Approva solo se non è già approvato (singolo token o operator)
+    let approveTxHash = null;
     const approvedForAll = await cardNft.isApprovedForAll(signerAddress, escrowAddress);
     if (!approvedForAll) {
         const approved = (await cardNft.getApproved(tokenIdBig)).toLowerCase();
         if (approved !== escrowAddress.toLowerCase()) {
             const approveTx = await cardNft.approve(escrowAddress, tokenIdBig);
-            await approveTx.wait();
+            const approveReceipt = await approveTx.wait();
+            approveTxHash = approveReceipt.hash;
+            console.log('APPROVE TX CONFIRMED:', { txHash: approveTxHash, tokenId: tokenIdBig.toString() });
         }
     }
 
@@ -134,7 +137,12 @@ export async function depositCardForBattle({
     }
 
     const receipt = await tx.wait();
-    return { txHash: receipt.hash, matchId: matchIdBytes32, signerAddress };
+    return {
+        approveTxHash,
+        txHash: receipt.hash,
+        matchId: matchIdBytes32,
+        signerAddress
+    };
 }
 
 export async function claimBattleRewards({

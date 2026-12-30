@@ -3,7 +3,6 @@ import { randomUUID, randomInt } from 'node:crypto';
 import BattleCard from './BattleCard.js';
 import { BattleState } from './BattleState.js';
 import { BattleConfig, BattleFinishReasons, BattleCancelReasons } from '../constants/BattleConstants.js';
-import { disconnect } from 'node:cluster';
 
 function normalizeTokenId(tokenId) {
     if (tokenId === undefined || tokenId === null) return null;
@@ -331,6 +330,7 @@ export default class Battle {
             winner: {
                 userId: winner.userId,
                 username: winner.username,
+                walletAddress: winner.walletAddress,
                 tokenId: winner.tokenId,
 
                 card: {
@@ -345,6 +345,7 @@ export default class Battle {
             loser: {
                 userId: loser.userId,
                 username: loser.username,
+                walletAddress: loser.walletAddress,
                 tokenId: loser.tokenId,
 
                 card: {
