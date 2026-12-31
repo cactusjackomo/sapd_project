@@ -5,6 +5,7 @@ import Home from './pages/Home';
 import MatchMakingLoader from './pages/MatchMakingLoader';
 import Packs from './pages/Packs';
 import Battle from './pages/Battle';
+import RecuperoCarta from './pages/RecuperoCarta.jsx';
 import SelectCard from './pages/SelectCard';
 import Info from "./pages/Info.jsx";
 
@@ -27,6 +28,7 @@ function App() {
                     <Route path="/packs" element={<Packs />} />
                     <Route path="/select-card" element={<SelectCard />} />
                     <Route path="/info" element={<Info />} />
+                    <Route path="/recupero" element={<RecuperoCarta />} />
                     <Route path="/loader" element={<MatchMakingLoader />} />
                     <Route path="/battle/:battleId" element={<Battle />} />
                     <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import './BattleAbbandona.css';
 import { useAuth } from '../context/AuthContext.jsx';
 import { socket } from '../socket.js';
 import { claimBattleRewards, depositCardForBattle } from '../utils/battleEscrowClient.js';
@@ -62,6 +63,8 @@ export default function Battle() {
     const depositoLockRef = useRef(false);
     const coinTossTimerRef = useRef(null);
 
+    const hoAbbandonato = useRef(false);
+
     const applica = useCallback((nuovo) => {
         setStato(nuovo);
         if (nuovo?.you?.deposited) {
@@ -104,6 +107,9 @@ export default function Battle() {
                         : `${chi} usa ${azione.move}`
                 );
             }
+            if (dati.type === 'DEPOSIT') {
+                aggiungiLog(`${nomeDi(dati.snapshot, dati.playerId)} ha depositato la carta`);
+            }
             if (dati.type === 'TIMEOUT') {
                 aggiungiLog(`${nomeDi(dati.snapshot, dati.playerId)} ha perso il turno`);
             }
@@ -120,10 +126,13 @@ export default function Battle() {
         const onFinished = (dati) => {
             clearTimeout(coinTossTimerRef.current);
             setMostraCoinToss(false);
-            setRisultato(dati.result);
-            if (dati.result?.state !== 'CANCELLED') {
-                invalidateCollectionCache(user?.walletAddress);
+            invalidateCollectionCache(user?.walletAddress);
+            // partita annullata: si torna subito al menu
+            if (dati.result?.state === 'CANCELLED') {
+                navigate('/recupero', { replace: true, state: { hoAbbandonato: hoAbbandonato.current } });
+                return;
             }
+            setRisultato(dati.result);
         };
         const onSettled = (payload) => {
             if (payload?.txHash) {
@@ -140,6 +149,12 @@ export default function Battle() {
         const entra = () => {
             socket.emit('battle:join', { battleId }, (rispostaJoin) => {
                 if (!rispostaJoin?.ok) {
+                    // il server non ha più la partita (riavvio o già chiusa)
+                    if (rispostaJoin?.message === 'Battaglia non trovata') {
+                        invalidateCollectionCache(user?.walletAddress);
+                        navigate('/home', { replace: true });
+                        return;
+                    }
                     setErrore(rispostaJoin?.message || 'Impossibile entrare nella battaglia');
                     return;
                 }
@@ -169,8 +184,16 @@ export default function Battle() {
             socket.off('battle:settled', onSettled);
             socket.off('battle:claimReady', onClaimReady);
             socket.off('connect', entra);
+            socket.emit('battle:leave', { battleId });
         };
-    }, [battleId, applica, aggiungiLog, user?.walletAddress]);
+    }, [battleId, applica, aggiungiLog, user?.walletAddress, navigate]);
+
+    // Dopo un abbandono il risultato resta visibile per poco, poi si torna al menu
+    useEffect(() => {
+        if (!['SURRENDER', 'DISCONNECTION'].includes(risultato?.reason)) return;
+        const timer = setTimeout(() => navigate('/home', { replace: true }), 8000);
+        return () => clearTimeout(timer);
+    }, [risultato, navigate]);
 
     useEffect(() => {
         if (scadenza === null) return;
@@ -229,6 +252,8 @@ export default function Battle() {
             console.error('DEPOSIT ERROR:', err);
             setErrore(err.message || 'Errore durante il deposito su MetaMask');
         } finally {
+            // la carta depositata non è più nel wallet: la collezione va riletta
+            invalidateCollectionCache(user?.walletAddress);
             setDepositoInCorso(false);
             depositoLockRef.current = false;
         }
@@ -318,7 +343,13 @@ export default function Battle() {
         risultato && risultato.state !== 'CANCELLED' && risultato.winner?.userId === you.userId;
 
     let testoStato = '';
-    if (stato.state === 'WAITING_FOR_DEPOSITS') testoStato = 'Deposita la carta e conferma per iniziare...';
+    const attendePlayer1 = stato.role === 'player2' && !opponent.deposited;
+    if (stato.state === 'WAITING_FOR_DEPOSITS') {
+        if (attendePlayer1) testoStato = `Attendi il deposito di ${opponent.username}...`;
+        else if (you.deposited) testoStato = `Deposito fatto: attendi ${opponent.username}...`;
+        else if (opponent.deposited) testoStato = `${opponent.username} ha depositato: ora tocca a te!`;
+        else testoStato = 'Deposita la carta e conferma per iniziare...';
+    }
     if (stato.state === 'IN_PROGRESS') {
         testoStato = mioTurno ? 'Tocca a te!' : `Tocca a ${opponent.username}`;
         if (secondi !== null) testoStato += ` (${secondi}s)`;
@@ -331,13 +362,27 @@ export default function Battle() {
         <div className="battle-container">
             {mostraCoinToss && stato.coinResult && <CoinToss snapshot={stato} />}
 
+            {stato.state === 'WAITING_FOR_DEPOSITS' && (
+                <button
+                    type="button"
+                    className="battle-abbandona"
+                    disabled={depositoInCorso}
+                    onClick={() => {
+                        hoAbbandonato.current = true;
+                        socket.emit('matchmaking:cancel');
+                    }}
+                >
+                    Abbandona
+                </button>
+            )}
+
             <div className="battle-status">{testoStato}</div>
 
             {stato.state === 'WAITING_FOR_DEPOSITS' && (
                 <div className="battle-deposit-box">
                     <button
                         onClick={depositaEConferma}
-                        disabled={depositoInCorso || giaDepositato}
+                        disabled={depositoInCorso || giaDepositato || attendePlayer1}
                     >
                         {depositoInCorso
                             ? 'Approva e deposita su MetaMask...'

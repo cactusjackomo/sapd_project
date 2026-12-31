@@ -1,10 +1,11 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../context/AuthContext.jsx';
 
 import RpgBackground from '../components/RpgBackground.jsx';
 import CollectionSection from '../components/cards/CollectionSection.jsx';
-import DepositiSospesi from '../components/DepositiSospesi.jsx';
+import { getDepositiSospesi } from '../utils/battleEscrowClient.js';
 
 import './Home.css';
 
@@ -13,6 +14,23 @@ export default function Home() {
     const navigate = useNavigate();
 
     const walletAddress = user?.walletAddress || '';
+    const rimandato = useLocation().state?.rimandato;
+
+    // Carte rimaste nell'escrow (es. pagina chiusa o server riavviato): si va alla pagina di recupero
+    useEffect(() => {
+        if (!walletAddress || rimandato) return;
+        let attivo = true;
+        getDepositiSospesi(walletAddress)
+            .then((depositi) => {
+                if (attivo && depositi.some((d) => Date.now() >= d.sbloccoMs)) {
+                    navigate('/recupero', { replace: true });
+                }
+            })
+            .catch(() => {});
+        return () => {
+            attivo = false;
+        };
+    }, [walletAddress, rimandato, navigate]);
 
     return (
         <main className="rpg-login home-page">
@@ -76,8 +94,6 @@ export default function Home() {
                                 </button>
                             </div>
                         </section>
-
-                        <DepositiSospesi walletAddress={walletAddress} />
 
                         <CollectionSection
                             key={walletAddress}

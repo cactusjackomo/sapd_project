@@ -2,7 +2,8 @@ import { battleManager } from '../battle/instances.js';
 import { BattleState } from '../battle/BattleState.js';
 import * as escrow from '../services/escrowService.js';
 
-const SCADENZA_DEPOSITI_MS = 1111110000;
+const SCADENZA_DEPOSITI_MS = 10 * 60 * 1000;
+const RIENTRO_DEPOSITI_MS = 10 * 1000;
 const stanza = (battleId) => `battle:${battleId}`;
 const inChiusura = new Set();
 const codeBattaglia = new Map();
@@ -263,6 +264,17 @@ export function annullaAttesaDepositi(io, userId) {
     });
 }
 
+// Conta la pagina della battaglia, non solo la connessione: si può essere online ma altrove
+function annullaSeNonRientra(io, sessione, userId) {
+    setTimeout(async () => {
+        const presenti = await io.in(stanza(sessione.battle.id)).fetchSockets();
+        const rientrato = presenti.some((s) => s.data.userId === userId);
+        if (!rientrato && battleManager.getBattleByPlayer(userId) === sessione) {
+            annullaAttesaDepositi(io, userId);
+        }
+    }, RIENTRO_DEPOSITI_MS).unref();
+}
+
 // Da chiamare una volta per ogni battaglia creata: ascolta i timer e controlla i depositi
 export function registerBattleSession(io, sessione) {
     const id = sessione.battle.id;
@@ -320,6 +332,15 @@ function esegui(ack, operazione) {
 export function registerBattleHandlers(io, socket) {
     const { userId } = socket.data;
 
+    // Il giocatore ha lasciato la pagina della battaglia restando nel sito
+    socket.on('battle:leave', (payload) => {
+        const sessione = battleManager.getBattleByPlayer(userId);
+        if (!sessione || sessione.battle.id !== payload?.battleId) return;
+        if (sessione.battle.state !== BattleState.WAITING_FOR_DEPOSITS) return;
+        socket.leave(stanza(sessione.battle.id));
+        annullaSeNonRientra(io, sessione, userId);
+    });
+
     socket.on('battle:join', (payload, ack) => esegui(ack, async () => {
         const sessione = battleManager.requireBattle(payload?.battleId);
         const { battle } = sessione;
@@ -356,6 +377,8 @@ export function registerBattleHandlers(io, socket) {
                         battleManager.startBattle(battle.id);
                         corrente.markInitializationCompleted?.();
                         inviaAdAmbi(io, corrente, 'battle:coinToss');
+                    } else {
+                        inviaAdAmbi(io, corrente, 'battle:update', { type: 'DEPOSIT', playerId: userId });
                     }
                 }
             }
@@ -394,6 +417,12 @@ export function registerBattleHandlers(io, socket) {
 
         const sessione = battleManager.getBattleByPlayer(userId);
         if (!sessione) return;
+
+        // uscito prima dell'inizio: se non rientra, la partita si annulla
+        if (sessione.battle.state === BattleState.WAITING_FOR_DEPOSITS) {
+            annullaSeNonRientra(io, sessione, userId);
+            return;
+        }
 
         await conLockBattaglia(sessione.battle.id, async () => {
             const corrente = battleManager.getBattle(sessione.battle.id);

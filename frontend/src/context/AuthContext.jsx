@@ -22,10 +22,14 @@ export function AuthProvider({ children }) {
             });
             if (!res.ok) throw new Error('Refresh fallito');
             const data = await res.json();
+            // Dopo un ricaricamento i dati utente vanno richiesti di nuovo
+            const me = await fetch(`${AUTH_URL}/me`, {
+                headers: { Authorization: `Bearer ${data.accessToken}` },
+            });
+            if (!me.ok) throw new Error('Utente non disponibile');
+            const { user: datiUtente } = await me.json();
+            setUser(datiUtente);
             setToken(data.accessToken);
-            if (data.user) {
-                setUser(data.user);
-            }
             return data.accessToken;
         } catch {
             setToken(null);
@@ -116,7 +120,7 @@ export function AuthProvider({ children }) {
     }, [logout, user?.walletAddress]);
 
     return (
-        <AuthContext.Provider value={{ token, user, loading, login, logout, authFetch }}>
+        <AuthContext.Provider value={{ token, user, loading, login, logout, authFetch, refreshAccessToken }}>
             {loading ? null : children}
         </AuthContext.Provider>
     );
